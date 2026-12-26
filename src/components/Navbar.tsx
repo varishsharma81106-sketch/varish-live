@@ -3,7 +3,6 @@ import { SITE_PROFILE } from "@/lib/siteConfig";
 
 const SECTION_LINKS = [
   { label: "LeetCode", href: "/#leetcode" },
-  { label: "GitHub", href: "/#github" },
   { label: "LinkedIn", href: "/#linkedin" },
   { label: "Feed", href: "/#feed" },
 ] as const;

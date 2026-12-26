@@ -3,7 +3,6 @@ import test from "node:test";
 import { authorizeOwnerEmail, isOwnerEmail } from "../src/lib/owner.ts";
 import { extractSafeLinkedInEmbedUrl } from "../src/lib/linkedin.ts";
 import { FEED_MAX_CHARS, validateFeedContent } from "../src/lib/feedValidation.ts";
-import { computeGitHubStreaks } from "../src/lib/streaks.ts";
 
 test("owner authorization rejects a different Google account and unauthenticated users", () => {
   const owner = "varish@example.com";
@@ -75,25 +74,4 @@ test("LinkedIn embed parser keeps only linkedin.com/embed URLs and discards othe
     null
   );
   assert.equal(extractSafeLinkedInEmbedUrl("<script>alert(1)</script>"), null);
-});
-
-test("GitHub streak calculation handles active today, active yesterday, and broken streaks", () => {
-  const activeYesterday = computeGitHubStreaks([
-    { date: "2026-12-23", count: 2, level: 1 },
-    { date: "2026-12-24", count: 3, level: 2 },
-    { date: "2026-12-25", count: 1, level: 1 },
-    { date: "2026-12-26", count: 0, level: 0 },
-  ]);
-  assert.equal(activeYesterday.currentStreak, 3);
-  assert.equal(activeYesterday.longestStreak, 3);
-  assert.equal(activeYesterday.activeDays, 3);
-
-  const broken = computeGitHubStreaks([
-    { date: "2026-12-23", count: 4, level: 2 },
-    { date: "2026-12-24", count: 2, level: 1 },
-    { date: "2026-12-25", count: 0, level: 0 },
-    { date: "2026-12-26", count: 0, level: 0 },
-  ]);
-  assert.equal(broken.currentStreak, 0);
-  assert.equal(broken.longestStreak, 2);
 });
