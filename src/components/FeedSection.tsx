@@ -190,8 +190,12 @@ export function FeedSection({
   }
 
   return (
-    <section id="feed" aria-labelledby="feed-heading" className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
+    <section
+      id="feed"
+      aria-labelledby="feed-heading"
+      className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6 space-y-4"
+    >
+      <div className="flex items-center justify-between gap-4 border-b border-[#2e2e2e] pb-3">
         <h2
           id="feed-heading"
           className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]"
@@ -208,7 +212,7 @@ export function FeedSection({
       {isOwner && (
         <form
           onSubmit={handlePost}
-          className="space-y-3 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4"
+          className="space-y-2 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-3"
         >
           <label htmlFor="feed-compose" className="sr-only">
             Write a short update about your day or plans
@@ -221,7 +225,7 @@ export function FeedSection({
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Write about your day or plans (500 characters max)..."
             disabled={!dbConfigured || posting}
-            className="w-full resize-y rounded border border-[#2e2e2e] bg-[#0e0e0e] px-3 py-2 text-sm leading-6 text-[#f2f2f2] placeholder-[#999999] disabled:opacity-50"
+            className="w-full resize-y rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-2 text-sm leading-6 text-[#f2f2f2] placeholder-[#999999] disabled:opacity-50"
             required
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -243,33 +247,21 @@ export function FeedSection({
       {error && <p className="text-xs text-[#ffb800]">{error}</p>}
 
       {!dbConfigured ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#999999]">
-            Connect TiDB Cloud (
-            <code className="font-mono text-xs text-[#f2f2f2]">DATABASE_URL</code>
-            ) to post and view your feed.
-          </p>
-        </div>
+        <p className="text-xs text-[#999999]">
+          Feed unavailable — add <code className="font-mono text-[#f2f2f2]">DATABASE_URL</code> in{" "}
+          <code className="font-mono text-[#f2f2f2]">.env.local</code>.
+        </p>
       ) : dbError ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#ffb800]">
-            Could not load feed: {dbError}
-          </p>
-        </div>
+        <p className="text-xs text-[#ffb800]">Could not load feed: {dbError}</p>
       ) : items.length === 0 ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#999999]">No updates posted yet.</p>
-        </div>
+        <p className="text-xs text-[#999999]">No updates posted yet.</p>
       ) : (
-        <div className="space-y-3">
+        <div className="divide-y divide-[#2e2e2e]">
           {items.map((item) => {
             const isEditing = isOwner && editingId === item.id;
 
             return (
-              <article
-                key={item.id}
-                className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 space-y-2"
-              >
+              <article key={item.id} className="py-3 first:pt-0 last:pb-0 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <time
                     dateTime={item.createdAt}
@@ -289,7 +281,7 @@ export function FeedSection({
                           setError(null);
                           setNotice(null);
                         }}
-                        className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2.5 py-1 text-xs text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
+                        className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2 py-0.5 text-xs text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
                       >
                         Edit
                       </button>
@@ -297,7 +289,7 @@ export function FeedSection({
                         type="button"
                         disabled={deletingId === item.id}
                         onClick={() => handleDelete(item.id)}
-                        className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2.5 py-1 text-xs text-[#999999] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-50"
+                        className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2 py-0.5 text-xs text-[#999999] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-50"
                       >
                         {deletingId === item.id ? "Deleting..." : "Delete"}
                       </button>
@@ -350,12 +342,12 @@ export function FeedSection({
           })}
 
           {hasMore && (
-            <div className="pt-1">
+            <div className="pt-3">
               <button
                 type="button"
                 disabled={loadingMore}
                 onClick={handleLoadMore}
-                className="w-full cursor-pointer rounded border border-[#2e2e2e] bg-[#1a1a1a] px-4 py-2 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-50"
+                className="w-full cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-4 py-2 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-50"
               >
                 {loadingMore ? "Loading..." : "Load more"}
               </button>

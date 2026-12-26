@@ -35,7 +35,7 @@ export default async function RootLayout({
     >
       <body className="flex min-h-full flex-col bg-[#0e0e0e] font-sans text-[#f2f2f2]">
         <Navbar />
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}
         </main>
         <Footer viewer={viewer} />

@@ -85,9 +85,9 @@ export function LinkedInSection({
     <section
       id="linkedin"
       aria-labelledby="linkedin-heading"
-      className="space-y-4"
+      className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6 space-y-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2e2e2e] pb-3">
         <h2
           id="linkedin-heading"
           className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]"
@@ -95,37 +95,50 @@ export function LinkedInSection({
           LinkedIn
         </h2>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={SITE_PROFILE.linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
+        {isOwner && (
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm((prev) => !prev);
+              setError(null);
+              setSuccess(null);
+            }}
+            className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2.5 py-1 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
           >
-            <FaLinkedin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
-            <span>LinkedIn profile →</span>
-          </a>
+            {showForm ? "Close" : "Add embed"}
+          </button>
+        )}
+      </div>
 
-          {isOwner && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowForm((prev) => !prev);
-                setError(null);
-                setSuccess(null);
-              }}
-              className="cursor-pointer rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
-            >
-              {showForm ? "Close" : "Add embed"}
-            </button>
-          )}
+      {/* LinkedIn profile summary + View profile button (no iframe of profile page) */}
+      <div className="flex flex-col justify-between gap-3 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4 sm:flex-row sm:items-center">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-[#f2f2f2]">
+            {SITE_PROFILE.name}
+          </p>
+          <p className="text-xs leading-5 text-[#f2f2f2]">
+            {SITE_PROFILE.intro}
+          </p>
+          <p className="font-mono text-xs text-[#999999]">
+            {SITE_PROFILE.education}
+          </p>
         </div>
+
+        <a
+          href={SITE_PROFILE.linkedinUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded bg-[#ffb800] px-3.5 py-2 text-xs font-semibold text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
+        >
+          <FaLinkedin aria-hidden="true" className="h-4 w-4 shrink-0" />
+          <span>View profile</span>
+        </a>
       </div>
 
       {isOwner && showForm && (
         <form
           onSubmit={handleAdd}
-          className="space-y-3 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4"
+          className="space-y-3 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4"
         >
           <div className="space-y-1">
             <label
@@ -140,7 +153,7 @@ export function LinkedInSection({
               value={embedInput}
               onChange={(e) => setEmbedInput(e.target.value)}
               placeholder='<iframe src="https://www.linkedin.com/embed/feed/update/urn:li:share:..." ...></iframe>'
-              className="w-full rounded border border-[#2e2e2e] bg-[#0e0e0e] px-3 py-2 font-mono text-xs text-[#f2f2f2] placeholder-[#999999]"
+              className="w-full rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-2 font-mono text-xs text-[#f2f2f2] placeholder-[#999999]"
               required
             />
             <p className="text-xs text-[#999999]">
@@ -166,7 +179,7 @@ export function LinkedInSection({
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               placeholder="Optional caption"
-              className="w-full rounded border border-[#2e2e2e] bg-[#0e0e0e] px-3 py-2 text-sm text-[#f2f2f2] placeholder-[#999999]"
+              className="w-full rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-2 text-sm text-[#f2f2f2] placeholder-[#999999]"
             />
           </div>
 
@@ -186,31 +199,25 @@ export function LinkedInSection({
       {error && !showForm && <p className="text-xs text-[#ffb800]">{error}</p>}
 
       {!dbConfigured ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#999999]">
-            Connect TiDB Cloud (
-            <code className="font-mono text-xs text-[#f2f2f2]">DATABASE_URL</code>
-            ) to display embedded LinkedIn updates here.
-          </p>
-        </div>
+        <p className="text-xs text-[#999999]">
+          Embedded posts unavailable — add{" "}
+          <code className="font-mono text-[#f2f2f2]">DATABASE_URL</code> in{" "}
+          <code className="font-mono text-[#f2f2f2]">.env.local</code>.
+        </p>
       ) : dbError ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#ffb800]">
-            Could not load LinkedIn posts: {dbError}
-          </p>
-        </div>
+        <p className="text-xs text-[#ffb800]">
+          Could not load LinkedIn posts: {dbError}
+        </p>
       ) : posts.length === 0 ? (
-        <div className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4">
-          <p className="text-sm text-[#999999]">
-            No LinkedIn posts embedded yet.
-          </p>
-        </div>
+        <p className="text-xs text-[#999999]">
+          No LinkedIn posts embedded yet.
+        </p>
       ) : (
         <div className="space-y-4">
           {posts.map((item) => (
             <article
               key={item.id}
-              className="overflow-hidden rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 space-y-3"
+              className="overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e] p-3 space-y-2"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono text-xs text-[#999999]">
@@ -221,7 +228,7 @@ export function LinkedInSection({
                     type="button"
                     disabled={deletingId === item.id}
                     onClick={() => handleDelete(item.id)}
-                    className="cursor-pointer rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2 py-1 text-xs text-[#999999] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-60"
+                    className="cursor-pointer rounded border border-[#2e2e2e] bg-[#1a1a1a] px-2 py-0.5 text-xs text-[#999999] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800] disabled:opacity-60"
                   >
                     {deletingId === item.id ? "Removing..." : "Remove"}
                   </button>

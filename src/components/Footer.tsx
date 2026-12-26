@@ -18,7 +18,7 @@ export function Footer({ viewer }: FooterProps) {
 
   return (
     <footer className="mt-auto border-t border-[#2e2e2e] bg-[#0e0e0e]">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-xs text-[#999999] sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 text-xs text-[#999999] sm:px-6">
         <p>
           {SITE_PROFILE.name} · {SITE_PROFILE.education}
         </p>

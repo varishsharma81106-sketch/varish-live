@@ -2,10 +2,10 @@ import Link from "next/link";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
 const SECTION_LINKS = [
-  { label: "Feed", href: "/#feed" },
-  { label: "GitHub", href: "/#github" },
   { label: "LeetCode", href: "/#leetcode" },
+  { label: "GitHub", href: "/#github" },
   { label: "LinkedIn", href: "/#linkedin" },
+  { label: "Feed", href: "/#feed" },
 ] as const;
 
 export function Navbar() {
@@ -13,7 +13,7 @@ export function Navbar() {
     <header className="border-b border-[#2e2e2e] bg-[#0e0e0e]">
       <nav
         aria-label="Primary navigation"
-        className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-6"
+        className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
       >
         <Link
           href="/"
