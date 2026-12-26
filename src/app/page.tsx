@@ -124,14 +124,25 @@ export default async function HomePage() {
             >
               LeetCode
             </h2>
-            <a
-              href={SITE_PROFILE.leetcodeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-xs text-[#999999] transition-colors duration-150 hover:text-[#ffb800]"
-            >
-              View profile →
-            </a>
+            <div className="flex flex-wrap items-center gap-4 font-mono text-xs">
+              {leetcode.ok && (
+                <span className="text-[#999999]">
+                  Streak:{" "}
+                  <strong className="font-semibold text-[#ffb800]">
+                    {leetcode.data.currentStreak}{" "}
+                    {leetcode.data.currentStreak === 1 ? "day" : "days"}
+                  </strong>
+                </span>
+              )}
+              <a
+                href={SITE_PROFILE.leetcodeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[#999999] transition-colors duration-150 hover:text-[#ffb800]"
+              >
+                View profile →
+              </a>
+            </div>
           </div>
 
           {!leetcode.ok ? (
@@ -155,17 +166,25 @@ export default async function HomePage() {
                 </span>
               </a>
 
-              <div className="w-full flex-1 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4">
-                <p className="text-xs text-[#999999]">Current streak</p>
-                <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#ffb800]">
-                  {leetcode.data.currentStreak}
-                  <span className="ml-1.5 text-sm font-normal text-[#999999]">
-                    {leetcode.data.currentStreak === 1 ? "day" : "days"}
-                  </span>
-                </p>
-                <p className="mt-1 font-mono text-xs text-[#999999]">
-                  {leetcode.data.username} →
-                </p>
+              <div className="grid w-full flex-1 grid-cols-3 gap-2">
+                {[
+                  { label: "Easy", stat: leetcode.data.easy },
+                  { label: "Medium", stat: leetcode.data.medium },
+                  { label: "Hard", stat: leetcode.data.hard },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="space-y-1 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-3"
+                  >
+                    <p className="text-xs text-[#999999]">{item.label}</p>
+                    <p className="font-mono text-lg font-semibold tabular-nums text-[#f2f2f2]">
+                      {item.stat.solved}
+                    </p>
+                    <p className="font-mono text-[11px] tabular-nums text-[#999999]">
+                      / {item.stat.total}
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           )}

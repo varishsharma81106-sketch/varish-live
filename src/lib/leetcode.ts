@@ -1,10 +1,18 @@
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
+export interface DifficultyProgress {
+  solved: number;
+  total: number;
+}
+
 export interface LeetCodeProgressData {
   username: string;
   currentStreak: number;
   totalSolved: number;
   totalQuestions: number;
+  easy: DifficultyProgress;
+  medium: DifficultyProgress;
+  hard: DifficultyProgress;
 }
 
 export type LeetCodeResult =
@@ -97,16 +105,23 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
       solvedMap.set(item.difficulty, item.count);
     }
 
+    const easy: DifficultyProgress = {
+      solved: solvedMap.get("Easy") ?? 0,
+      total: totalMap.get("Easy") ?? 0,
+    };
+    const medium: DifficultyProgress = {
+      solved: solvedMap.get("Medium") ?? 0,
+      total: totalMap.get("Medium") ?? 0,
+    };
+    const hard: DifficultyProgress = {
+      solved: solvedMap.get("Hard") ?? 0,
+      total: totalMap.get("Hard") ?? 0,
+    };
+
     const totalSolved =
-      solvedMap.get("All") ??
-      (solvedMap.get("Easy") ?? 0) +
-        (solvedMap.get("Medium") ?? 0) +
-        (solvedMap.get("Hard") ?? 0);
+      solvedMap.get("All") ?? easy.solved + medium.solved + hard.solved;
     const totalQuestions =
-      totalMap.get("All") ??
-      (totalMap.get("Easy") ?? 0) +
-        (totalMap.get("Medium") ?? 0) +
-        (totalMap.get("Hard") ?? 0);
+      totalMap.get("All") ?? easy.total + medium.total + hard.total;
 
     return {
       ok: true,
@@ -115,6 +130,9 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
         currentStreak: user.userCalendar?.streak ?? 0,
         totalSolved,
         totalQuestions,
+        easy,
+        medium,
+        hard,
       },
     };
   } catch (err) {
