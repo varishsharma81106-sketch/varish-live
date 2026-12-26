@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
+import { getViewerState } from "@/auth";
+import { Footer } from "@/components/Footer";
+import { Navbar } from "@/components/Navbar";
+import { SITE_PROFILE } from "@/lib/siteConfig";
+import "./globals.css";
+
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+  title: `${SITE_PROFILE.name} — AI & CS Portfolio`,
+  description: SITE_PROFILE.intro,
+};
+
+export default async function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  const viewer = await getViewerState();
+
+  return (
+    <html
+      lang="en"
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+    >
+      <body className="flex min-h-full flex-col bg-[#0e0e0e] font-sans text-[#f2f2f2]">
+        <Navbar />
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+          {children}
+        </main>
+        <Footer viewer={viewer} />
+      </body>
+    </html>
+  );
+}
