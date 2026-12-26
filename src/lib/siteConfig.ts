@@ -7,4 +7,6 @@ export const SITE_PROFILE = {
   leetcodeUsername: "VARISH_SHARMA_01",
   leetcodeUrl: "https://leetcode.com/u/VARISH_SHARMA_01/",
   linkedinUrl: "https://www.linkedin.com/in/varish-sharma",
+  instagramUrl: "https://www.instagram.com/varish_sharma_01/",
+  discordUrl: "https://discord.com/users/758011715098247278",
 } as const;

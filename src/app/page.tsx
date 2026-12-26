@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { FaDiscord, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa6";
+import { SiLeetcode } from "react-icons/si";
 import { getViewerState } from "@/auth";
 import { ActivityGrid } from "@/components/ActivityGrid";
 import { FeedSection } from "@/components/FeedSection";
@@ -65,30 +67,44 @@ export default async function HomePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <a
-            href={SITE_PROFILE.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded border border-[#2e2e2e] bg-[#1a1a1a] px-4 py-2 text-sm font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
-          >
-            GitHub
-          </a>
-          <a
-            href={SITE_PROFILE.leetcodeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded border border-[#2e2e2e] bg-[#1a1a1a] px-4 py-2 text-sm font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
-          >
-            LeetCode
-          </a>
-          <a
-            href={SITE_PROFILE.linkedinUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded border border-[#2e2e2e] bg-[#1a1a1a] px-4 py-2 text-sm font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
-          >
-            LinkedIn
-          </a>
+          {[
+            {
+              label: "GitHub",
+              href: SITE_PROFILE.githubUrl,
+              icon: <FaGithub aria-hidden="true" className="h-4 w-4 shrink-0" />,
+            },
+            {
+              label: "LeetCode",
+              href: SITE_PROFILE.leetcodeUrl,
+              icon: <SiLeetcode aria-hidden="true" className="h-4 w-4 shrink-0" />,
+            },
+            {
+              label: "LinkedIn",
+              href: SITE_PROFILE.linkedinUrl,
+              icon: <FaLinkedin aria-hidden="true" className="h-4 w-4 shrink-0" />,
+            },
+            {
+              label: "Instagram",
+              href: SITE_PROFILE.instagramUrl,
+              icon: <FaInstagram aria-hidden="true" className="h-4 w-4 shrink-0" />,
+            },
+            {
+              label: "Discord",
+              href: SITE_PROFILE.discordUrl,
+              icon: <FaDiscord aria-hidden="true" className="h-4 w-4 shrink-0" />,
+            },
+          ].map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3.5 py-2 text-sm font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
+            >
+              {link.icon}
+              <span>{link.label}</span>
+            </a>
+          ))}
         </div>
       </section>
 

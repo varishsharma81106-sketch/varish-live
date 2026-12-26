@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { FaLinkedin } from "react-icons/fa6";
 import type { LinkedInPostItem } from "@/lib/db";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
@@ -99,9 +100,10 @@ export function LinkedInSection({
             href={SITE_PROFILE.linkedinUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
+            className="inline-flex items-center gap-2 rounded border border-[#2e2e2e] bg-[#1a1a1a] px-3 py-1.5 text-xs font-medium text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
           >
-            LinkedIn profile →
+            <FaLinkedin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <span>LinkedIn profile →</span>
           </a>
 
           {isOwner && (
