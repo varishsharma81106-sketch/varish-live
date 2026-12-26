@@ -173,7 +173,7 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Active days, max streak, and year activity grid with month labels */}
+              {/* Active days, current streak, and year activity grid with month labels */}
               <div className="space-y-3 border-t border-[#2e2e2e] pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-[#999999]">
@@ -187,7 +187,7 @@ export default async function HomePage() {
                       </strong>
                     </span>
                     <span className="text-[#999999]">
-                      Max streak:{" "}
+                      Current streak:{" "}
                       <strong className="font-semibold text-[#ffb800]">
                         {leetcode.data.currentStreak}
                       </strong>
@@ -274,20 +274,16 @@ export default async function HomePage() {
           </div>
 
           {!github.ok ? (
-            <p className="text-xs text-[#999999]">
-              GitHub data unavailable — add{" "}
-              <code className="font-mono text-[#f2f2f2]">GITHUB_TOKEN</code> in{" "}
-              <code className="font-mono text-[#f2f2f2]">.env.local</code>.
-            </p>
+            <p className="text-xs text-[#ffb800]">{github.error}</p>
           ) : (
             <div className="space-y-5">
-              {/* Circular ring showing active days out of past 365 + contributions & streaks */}
+              {/* Circular ring showing active days over the past year + contributions & streaks */}
               <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
                 <CircularRing
                   value={github.data.activeDays}
-                  max={365}
-                  label="GitHub active days in past 365"
-                  sublabel="/ 365 days"
+                  max={github.data.totalDays || 365}
+                  label="GitHub active days in the past year"
+                  sublabel={`/ ${github.data.totalDays || 365} days`}
                 />
 
                 <div className="grid w-full flex-1 grid-cols-3 gap-2">
