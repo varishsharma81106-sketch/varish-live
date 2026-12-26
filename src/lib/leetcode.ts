@@ -4,6 +4,7 @@ export interface LeetCodeProgressData {
   username: string;
   currentStreak: number;
   totalSolved: number;
+  totalQuestions: number;
 }
 
 export type LeetCodeResult =
@@ -12,6 +13,10 @@ export type LeetCodeResult =
 
 const LEETCODE_QUERY = `
   query getUserProgress($username: String!) {
+    allQuestionsCount {
+      difficulty
+      count
+    }
     matchedUser(username: $username) {
       username
       submitStatsGlobal {
@@ -53,6 +58,7 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
 
     const json = (await response.json()) as {
       data?: {
+        allQuestionsCount?: Array<{ difficulty: string; count: number }>;
         matchedUser?: {
           username: string;
           submitStatsGlobal?: {
@@ -81,6 +87,11 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
       };
     }
 
+    const totalMap = new Map<string, number>();
+    for (const item of json.data?.allQuestionsCount ?? []) {
+      totalMap.set(item.difficulty, item.count);
+    }
+
     const solvedMap = new Map<string, number>();
     for (const item of user.submitStatsGlobal?.acSubmissionNum ?? []) {
       solvedMap.set(item.difficulty, item.count);
@@ -91,6 +102,11 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
       (solvedMap.get("Easy") ?? 0) +
         (solvedMap.get("Medium") ?? 0) +
         (solvedMap.get("Hard") ?? 0);
+    const totalQuestions =
+      totalMap.get("All") ??
+      (totalMap.get("Easy") ?? 0) +
+        (totalMap.get("Medium") ?? 0) +
+        (totalMap.get("Hard") ?? 0);
 
     return {
       ok: true,
@@ -98,6 +114,7 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
         username: user.username,
         currentStreak: user.userCalendar?.streak ?? 0,
         totalSolved,
+        totalQuestions,
       },
     };
   } catch (err) {

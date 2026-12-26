@@ -3,6 +3,7 @@ import path from "node:path";
 import { FaDiscord, FaGithub, FaInstagram, FaLinkedin } from "react-icons/fa6";
 import { SiLeetcode } from "react-icons/si";
 import { getViewerState } from "@/auth";
+import { CircularRing } from "@/components/CircularRing";
 import { FeedSection } from "@/components/FeedSection";
 import { LinkedInSection } from "@/components/LinkedInSection";
 import { getFeedPosts, getLinkedInPosts } from "@/lib/db";
@@ -136,29 +137,34 @@ export default async function HomePage() {
           {!leetcode.ok ? (
             <p className="text-xs text-[#ffb800]">{leetcode.error}</p>
           ) : (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               <a
                 href={SITE_PROFILE.leetcodeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4 transition-colors duration-150 hover:border-[#ffb800]"
+                className="group flex shrink-0 flex-col items-center gap-2 rounded"
               >
-                <p className="text-xs text-[#999999]">Solved</p>
-                <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#ffb800]">
-                  {leetcode.data.totalSolved}
-                </p>
-                <p className="mt-1 font-mono text-xs text-[#999999] transition-colors duration-150 group-hover:text-[#ffb800]">
-                  {leetcode.data.username} →
-                </p>
+                <CircularRing
+                  value={leetcode.data.totalSolved}
+                  max={leetcode.data.totalQuestions}
+                  label="LeetCode total solved"
+                  sublabel={`/ ${leetcode.data.totalQuestions}`}
+                />
+                <span className="font-mono text-xs text-[#999999] transition-colors duration-150 group-hover:text-[#ffb800]">
+                  Solved
+                </span>
               </a>
 
-              <div className="rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4">
+              <div className="w-full flex-1 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-4">
                 <p className="text-xs text-[#999999]">Current streak</p>
-                <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#f2f2f2]">
+                <p className="mt-1 font-mono text-3xl font-semibold tabular-nums text-[#ffb800]">
                   {leetcode.data.currentStreak}
                   <span className="ml-1.5 text-sm font-normal text-[#999999]">
                     {leetcode.data.currentStreak === 1 ? "day" : "days"}
                   </span>
+                </p>
+                <p className="mt-1 font-mono text-xs text-[#999999]">
+                  {leetcode.data.username} →
                 </p>
               </div>
             </div>
