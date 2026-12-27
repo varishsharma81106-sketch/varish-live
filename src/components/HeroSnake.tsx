@@ -206,9 +206,14 @@ export function HeroSnake() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     function computeLayout(
-      container: HTMLElement,
-      target: HTMLCanvasElement
+      container: HTMLElement | null,
+      target: HTMLCanvasElement | null
     ): BoardLayout | null {
+      // Defensive: a ResizeObserver notification can arrive in the window
+      // between React detaching a ref (null) and the effect cleanup running.
+      if (!container || !target) {
+        return null;
+      }
       const width = Math.max(0, Math.floor(container.clientWidth * dpr));
       const height = Math.max(0, Math.floor(container.clientHeight * dpr));
       target.width = width;
@@ -347,10 +352,14 @@ export function HeroSnake() {
       if (boardContainer && boardCtx && boardCanvasRef.current) {
         boardLayout = computeLayout(boardContainer, boardCanvasRef.current);
         boardObserver = new ResizeObserver(() => {
-          boardLayout = computeLayout(
-            boardContainer,
-            boardCanvasRef.current as HTMLCanvasElement
-          );
+          // Re-read the ref every time: closing curious mode unmounts the
+          // board canvas (ref becomes null) BEFORE this observer is
+          // disconnected, and a late notification must not crash.
+          const target = boardCanvasRef.current;
+          if (!target || cancelled) {
+            return;
+          }
+          boardLayout = computeLayout(boardContainer, target);
           renderFrame(performance.now());
         });
         boardObserver.observe(boardContainer);
@@ -503,6 +512,7 @@ export function HeroSnake() {
       stop();
       backgroundObserver.disconnect();
       boardObserver?.disconnect();
+      intersectionObserver.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       motionQuery?.removeEventListener("change", handleMotionChange);
       manualStepRef.current = null;
