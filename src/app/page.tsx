@@ -32,28 +32,33 @@ export default async function HomePage() {
     <div className="space-y-10 sm:space-y-14">
       <LegacyHashRedirect />
 
-      <section className="relative flex min-h-[calc(100svh-14rem)] flex-col items-center justify-center py-6 text-center sm:py-10">
+      {/* `hero-section` grows ~250ms while curious mode is open so the
+          board gets bigger and the content below is pushed down. */}
+      <section className="hero-section relative flex flex-col items-center justify-center py-6 text-center sm:py-10">
         {/* Dim self-playing snake on a pixel grid, behind the name. */}
         <HeroSnake />
-        {/* Fades out (in place, no layout jump) while curious mode is open. */}
+        {/* Fades out in place while curious mode is open. */}
         <div className="hero-content relative flex flex-col items-center gap-8 sm:gap-10">
           <VoxelName />
-          <CuriousHint />
-          {hasStory ? (
-            <a
-              href="#about"
-              className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
-            >
-              FIND ME OUT
-            </a>
-          ) : (
-            <Link
-              href="/feed"
-              className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
-            >
-              FIND ME OUT
-            </Link>
-          )}
+          {/* Hint and button share one row; wraps only on very narrow phones. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 sm:gap-x-8">
+            <CuriousHint />
+            {hasStory ? (
+              <a
+                href="#about"
+                className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
+              >
+                FIND ME OUT
+              </a>
+            ) : (
+              <Link
+                href="/feed"
+                className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
+              >
+                FIND ME OUT
+              </Link>
+            )}
+          </div>
         </div>
       </section>
 

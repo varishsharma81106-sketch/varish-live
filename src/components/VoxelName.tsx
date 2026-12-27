@@ -580,7 +580,7 @@ export function VoxelName() {
       >
         <h1
           ref={headingRef}
-          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center font-pixel text-[clamp(2.5rem,13vw,6.5rem)] leading-[0.95] text-[#f2f2f2]"
+          className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-center font-pixel text-[clamp(2.5rem,13vw,6.5rem)] leading-[0.95] text-white"
           style={{
             height: `${(VOXEL_NAME_ROWS / VOXEL_TOTAL_ROWS) * 100}%`,
           }}

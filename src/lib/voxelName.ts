@@ -1,9 +1,11 @@
 export const VOXEL_NAME_WORDS = ["VARISH", "SHARMA"] as const;
 
 /**
- * 5-row pixel letterforms sampled from Silkscreen Bold (SIL Open Font License).
- * Used before the webfont has loaded and as a safe fallback if canvas sampling
- * is unavailable; the live canvas resamples the next/font Silkscreen face.
+ * 5-row pixel letterforms matching Silkscreen Bold (SIL Open Font License).
+ * These rows are byte-identical to what the live canvas samples from the
+ * next/font Silkscreen face, so the pre-font fallback and the upgraded
+ * letterforms are pixel-for-pixel the same: no visible change when the webfont
+ * lands, and they stay as the safe fallback if canvas sampling is unavailable.
  */
 export const FALLBACK_SILKSCREEN_ROWS: readonly (readonly string[])[] = [
   [
@@ -15,8 +17,8 @@ export const FALLBACK_SILKSCREEN_ROWS: readonly (readonly string[])[] = [
   ],
   [
     ".####..##.##...###...####...##..##...###.",
-    "##.....##.##..##.##..##.##..##..##..##.##",
-    ".###...#####..#####..####...##..##..##.##",
+    "##.....##.##..##.##..##.##..######..##.##",
+    ".###...#####..#####..####...######..#####",
     "...##..##.##..##.##..####...##..##..##.##",
     "####...##.##..##.##..##.##..##..##..##.##",
   ],
@@ -29,7 +31,7 @@ export const VOXEL_NAME_ROWS = 12;
 export const VOXEL_FLOOR_ROWS = 4;
 export const VOXEL_TOTAL_ROWS = 16;
 
-export const VOXEL_BASE_COLOR = "#f2f2f2";
+export const VOXEL_BASE_COLOR = "#ffffff";
 export const VOXEL_BREAK_COLOR = "#ff8a00";
 
 export interface VoxelBlockPosition {

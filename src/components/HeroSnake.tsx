@@ -604,7 +604,7 @@ export function HeroSnake() {
       <div
         ref={wrapperRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-30"
+        className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-20"
       >
         <canvas ref={canvasRef} className="block h-full w-full" />
         <span className="absolute bottom-2 right-3 font-mono text-[10px] uppercase tracking-wider text-[#999999]">
@@ -616,7 +616,7 @@ export function HeroSnake() {
         <div
           role="dialog"
           aria-label="Curious mode: the learning snake"
-          className="curious-overlay absolute inset-0 z-20 flex flex-col gap-2 bg-[#0e0e0e] p-3 sm:gap-3 sm:p-4"
+          className="curious-overlay absolute inset-0 z-20 flex flex-col gap-2 bg-[#0e0e0e] p-2 sm:gap-3 sm:p-4"
         >
           <div className="flex shrink-0 items-center justify-between gap-3">
             <p className="font-mono text-[10px] uppercase tracking-wider text-[#999999]">
@@ -673,13 +673,25 @@ export function HeroSnake() {
             )}
           </div>
 
+          {/* Constant-height chart block: the panel must never reflow (and
+              push the button out) when the first games complete. */}
           <div className="mx-auto w-full max-w-xs shrink-0 sm:max-w-sm">
-            <ScoreChart history={panel.history} />
-            {panel.history.length >= 2 && (
-              <p className="text-center text-[10px] text-[#999999]">
-                average score over the last {panel.history.length} games
-              </p>
-            )}
+            <div className="h-8">
+              {panel.history.length >= 2 ? (
+                <ScoreChart history={panel.history} />
+              ) : (
+                <div className="flex h-full items-center justify-center rounded border border-[#2e2e2e]">
+                  <p className="text-[10px] text-[#999999]">
+                    chart fills in with real games
+                  </p>
+                </div>
+              )}
+            </div>
+            <p className="mt-0.5 text-center text-[10px] text-[#999999]">
+              {panel.history.length >= 2
+                ? `average score over the last ${panel.history.length} games`
+                : "real scores only — nothing invented"}
+            </p>
           </div>
 
           <div className="flex shrink-0 flex-col items-center gap-0.5">

@@ -220,7 +220,7 @@ test("voxel name fallback letterforms are valid and stay inside the name grid", 
   );
 
   // Rest is solid off-white; detached blocks and particles are orange.
-  assert.equal(VOXEL_BASE_COLOR, "#f2f2f2");
+  assert.equal(VOXEL_BASE_COLOR, "#ffffff");
   assert.equal(VOXEL_BREAK_COLOR, "#ff8a00");
 });
 

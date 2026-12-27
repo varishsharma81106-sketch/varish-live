@@ -117,6 +117,40 @@ textarea:focus-visible {
   animation: curious-fade-in 220ms ease-out both;
 }
 
+/* The hero section grows ~250ms while curious mode is open: the board gets
+   bigger (about 1.4x the name area on desktop, a bit wider) and the content
+   below is pushed down; it shrinks back on close. Phones keep the section
+   height — the full-width board already fits there with small margins. */
+.hero-section {
+  min-height: calc(100svh - 14rem);
+  transition: min-height 250ms ease-out;
+}
+
+html.curious-open .hero-section {
+  min-height: calc(100svh - 14rem + 240px);
+}
+
+@media (max-width: 639px) {
+  html.curious-open .hero-section {
+    min-height: calc(100svh - 14rem);
+  }
+}
+
+/* Slow blink for the small lime square beside "curious? click here". */
+@keyframes curious-square-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.15;
+  }
+}
+
+.curious-blink-square {
+  animation: curious-square-blink 2.4s ease-in-out infinite;
+}
+
 .hero-content {
   transition: opacity 250ms ease-out;
 }
@@ -226,8 +260,14 @@ html.curious-open .hero-content {
   .ring-progress,
   .story-strip,
   .story-strip-reverse,
-  .curious-overlay {
+  .curious-overlay,
+  .curious-blink-square {
     animation: none;
+  }
+
+  /* Curious mode still opens, just without the grow/shrink animation. */
+  .hero-section {
+    transition: none;
   }
 
   .story-reveal,
