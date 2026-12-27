@@ -167,14 +167,6 @@ The snake is a tiny reinforcement-learning agent:
   expire after 6 hours. No background tracking.") is always visible.
 - **Secrets** — `.env.local` is gitignored and never committed; no `process.env`
   secrets reach client code; `npm audit` reports 0 vulnerabilities.
-- **Known limits (honest list):**
-  - No CSP header yet (see above).
-  - The DB has no row-level security; safety comes from parameterised queries
-    and server-side owner checks in the app code.
-  - The in-memory server cache is per-instance; on Vercel that's fine but it
-    means caches don't share across regions.
-  - The LeetCode/GitHub stats depend on third-party services; failures show
-    errors instead of numbers, but the page is less useful when they're down.
 
 ---
 
@@ -274,19 +266,7 @@ Blob store are external — the app connects to them with `DATABASE_URL` and
 
 ---
 
-## Known limitations & future ideas
-
-**Limitations**
-
-- The snake's learning resets on every reload (by design, but it does mean a
-  long-open tab is the only way to see real improvement).
-- Tracker area names are typed by hand — no automatic place lookup.
-- LeetCode and GitHub stats are only as fresh as the ~1 hour cache.
-- No CSP header yet; DB security relies on application-level checks.
-- Tests cover pure logic and (during development) browser behaviour via
-  Playwright scripts that are not part of CI in this repo.
-
-**Ideas for later**
+## Future ideas
 
 - Ask-and-add a reverse-geocoding service for automatic area names.
 - A careful CSP pass (map tiles, blob images, styles).
