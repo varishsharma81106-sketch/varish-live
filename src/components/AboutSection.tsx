@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useRef, useState } from "react";
-import { EventsCarousel } from "@/components/EventsCarousel";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import type { StoryEntry } from "@/lib/story";
 
@@ -68,37 +67,40 @@ function StoryPhotoGrid({
   );
 }
 
-/** Repeats the strip photos until one copy covers the widest banner. */
-function buildStripLoop(photos: string[], minTiles = 5): string[] {
-  if (photos.length === 0) {
-    return [];
+/**
+ * Photos for the two sliding strip rows: every `story-originals/more/` photo
+ * mixed with the story photos, minus the certificate (it lives only in the
+ * Event 1 story). Duplicated once so the -50% slide loops seamlessly.
+ */
+function buildStripRows(
+  entries: StoryEntry[],
+  morePhotos: string[]
+): { forward: string[]; reverse: string[] } {
+  const eventPhotos = entries
+    .flatMap((entry) => entry.photos)
+    .filter((photo) => !photo.includes("certificate"));
+  const all = [...new Set([...morePhotos, ...eventPhotos])];
+  if (all.length === 0) {
+    return { forward: [], reverse: [] };
   }
-  const loop: string[] = [];
-  while (loop.length < minTiles) {
-    loop.push(...photos);
-  }
-  return loop;
+  return {
+    forward: [...all, ...all],
+    reverse: [...all].reverse().concat([...all].reverse()),
+  };
 }
 
 interface AboutSectionProps {
   entries: StoryEntry[];
-  /** Optional photos from `story-originals/about/`; story photos are the fallback. */
-  stripPhotos?: string[];
-  /** Photos from `story-originals/more/` shown in the carousel under the heading. */
-  carouselPhotos?: string[];
+  /** Photos from `story-originals/more/` mixed into the sliding strip. */
+  morePhotos?: string[];
 }
 
 export function AboutSection({
   entries,
-  stripPhotos = [],
-  carouselPhotos = [],
+  morePhotos = [],
 }: AboutSectionProps) {
   const entryCount = entries.length;
-  const stripSource =
-    stripPhotos.length > 0
-      ? stripPhotos
-      : entries.flatMap((entry) => entry.photos);
-  const stripLoop = buildStripLoop(stripSource);
+  const stripRows = buildStripRows(entries, morePhotos);
   const storyPhotos: LightboxPhoto[] = entries.flatMap((entry) =>
     entry.photos.map((src, index) => ({
       src,
@@ -197,42 +199,60 @@ export function AboutSection({
       aria-labelledby="about-heading"
       className="scroll-mt-6 space-y-5 sm:space-y-7"
     >
-      <div className="relative flex min-h-28 items-center overflow-hidden rounded border border-[#2e2e2e] bg-[#1a1a1a] px-5 py-8 sm:min-h-36 sm:px-8">
-        {stripLoop.length > 0 && (
+      <div className="relative h-[300px] overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e] sm:h-[450px]">
+        {(stripRows.forward.length > 0 || stripRows.reverse.length > 0) && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 select-none overflow-hidden opacity-[0.16]"
+            className="pointer-events-none absolute inset-0 flex select-none flex-col"
           >
-            <div className="story-strip flex h-full w-max">
-              {[0, 1].map((copy) =>
-                stripLoop.map((photo, index) => (
-                  <div
-                    key={`${copy}-${index}-${photo}`}
-                    className="h-full w-44 shrink-0 pr-2 sm:w-64"
-                  >
-                    <img
-                      src={photo}
-                      alt=""
-                      className="h-full w-full rounded object-contain"
-                    />
-                  </div>
-                ))
-              )}
+            <div className="story-strip flex h-1/2 w-max">
+              {stripRows.forward.map((photo, index) => (
+                <div
+                  key={`f-${index}-${photo}`}
+                  className="h-full w-40 shrink-0 p-1 sm:w-64"
+                >
+                  <img
+                    src={photo}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full rounded object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="story-strip-reverse flex h-1/2 w-max">
+              {stripRows.reverse.map((photo, index) => (
+                <div
+                  key={`r-${index}-${photo}`}
+                  className="h-full w-40 shrink-0 p-1 sm:w-64"
+                >
+                  <img
+                    src={photo}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full rounded object-cover"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         )}
 
-        <h2
-          id="about-heading"
-          className="relative font-pixel text-2xl leading-none text-[#f2f2f2] sm:text-3xl"
-        >
-          About Me
-        </h2>
-      </div>
+        {/* Light dark overlay so the heading stays readable over the photos. */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[#0e0e0e]/40"
+        />
 
-      {carouselPhotos.length > 0 && (
-        <EventsCarousel photos={carouselPhotos} />
-      )}
+        <div className="relative flex h-full items-center justify-center px-5">
+          <h2
+            id="about-heading"
+            className="text-center font-pixel text-3xl leading-none text-[#f2f2f2] [text-shadow:0_2px_12px_rgba(0,0,0,0.9)] sm:text-5xl"
+          >
+            About Me
+          </h2>
+        </div>
+      </div>
 
       <div ref={listRef} className="space-y-6 sm:space-y-8">
         {entriesWithOffset.map(({ entry, index, offset }) => (

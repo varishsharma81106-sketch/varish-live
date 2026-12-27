@@ -11,14 +11,13 @@ import type { StoryEntry } from "../lib/story.ts";
  *    each output path.
  * 3. Add one object below using those `/story/...webp` paths in `photos`.
  *    Each entry takes any number of photos (1 or more): one shows large,
- *    while two or more sit in neat rows of two, never cropped. All story
- *    photos also appear in the faint strip behind the "About Me" heading.
+ *    while two or more sit in neat rows of two, never cropped.
  *
- * Extra event photos for the carousel under "About Me" go in
- * `story-originals/more/`; `npm run story:photos` processes them into
+ * Extra event photos for the sliding strip behind the "About Me" heading go
+ * in `story-originals/more/`; `npm run story:photos` processes them into
  * `public/story/more/` and updates `src/content/moreEvents.ts` automatically.
- * Photos for the heading strip can go in `story-originals/about/`; when that
- * folder is empty the strip falls back to the story photos.
+ * The strip mixes those with the story photos, except the certificate, which
+ * appears only inside its story.
  *
  * Example:
  *   {

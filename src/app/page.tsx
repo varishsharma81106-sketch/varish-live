@@ -4,16 +4,11 @@ import { AboutSection } from "@/components/AboutSection";
 import { FeedPostPreview } from "@/components/FeedPostPreview";
 import { LegacyHashRedirect } from "@/components/LegacyHashRedirect";
 import { VoxelName } from "@/components/VoxelName";
-import { ABOUT_STRIP_PHOTOS } from "@/content/aboutPhotos";
 import { MORE_EVENT_PHOTOS } from "@/content/moreEvents";
 import { STORY_ENTRIES } from "@/content/story";
 import { getFeedPosts } from "@/lib/db";
 import { SITE_PROFILE } from "@/lib/siteConfig";
-import {
-  sanitizeAboutStripPhotos,
-  sanitizeMoreEventPhotos,
-  sanitizeStoryEntries,
-} from "@/lib/story";
+import { sanitizeMoreEventPhotos, sanitizeStoryEntries } from "@/lib/story";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +25,6 @@ export default async function HomePage() {
   const storyEntries = sanitizeStoryEntries(STORY_ENTRIES);
   const hasStory = storyEntries.length > 0;
   const moreEventPhotos = sanitizeMoreEventPhotos(MORE_EVENT_PHOTOS);
-  const aboutStripPhotos = sanitizeAboutStripPhotos(ABOUT_STRIP_PHOTOS);
 
   return (
     <div className="space-y-10 sm:space-y-14">
@@ -58,8 +52,7 @@ export default async function HomePage() {
       {hasStory && (
         <AboutSection
           entries={storyEntries}
-          stripPhotos={aboutStripPhotos}
-          carouselPhotos={moreEventPhotos}
+          morePhotos={moreEventPhotos}
         />
       )}
 

@@ -84,6 +84,19 @@ textarea:focus-visible {
   animation: story-strip-slide 48s linear infinite;
 }
 
+@keyframes story-strip-slide-reverse {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.story-strip-reverse {
+  animation: story-strip-slide-reverse 48s linear infinite;
+}
+
 .story-reveal {
   opacity: 0;
   transform: translate3d(-40px, 0, 0);
@@ -95,25 +108,6 @@ textarea:focus-visible {
 .story-reveal.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-}
-
-/* "More from my events" sliding gallery (MoreEventsGallery.tsx) */
-@keyframes more-events-slide {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.more-events-track {
-  animation: more-events-slide 42s linear infinite;
-}
-
-.more-events-viewport:hover .more-events-track,
-.more-events-viewport:focus-within .more-events-track {
-  animation-play-state: paused;
 }
 
 /* Calendars scroll inside their own card on phones */
@@ -175,7 +169,7 @@ textarea:focus-visible {
   .page-transition,
   .ring-progress,
   .story-strip,
-  .more-events-track {
+  .story-strip-reverse {
     animation: none;
   }
 
@@ -188,14 +182,5 @@ textarea:focus-visible {
 
   .activity-grid.is-in .activity-cell {
     animation: none;
-  }
-
-  /* Gallery becomes a static, swipeable row with no duplicate copy. */
-  .more-events-viewport {
-    overflow-x: auto;
-  }
-
-  .more-events-track > [aria-hidden="true"] {
-    display: none;
   }
 }
