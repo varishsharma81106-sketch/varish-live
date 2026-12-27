@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# raw story originals (run `npm run story:photos` to generate public/story)
+/story-originals/

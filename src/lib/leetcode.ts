@@ -1,23 +1,32 @@
-import { SITE_PROFILE } from "@/lib/siteConfig";
-
-export interface DifficultyProgress {
-  solved: number;
-  total: number;
-}
+import {
+  buildLeetCodeCalendar,
+  getUtcDateKey,
+  type LeetCodeCalendarResult,
+} from "./leetcodeCalendar.ts";
+import { SITE_PROFILE } from "./siteConfig.ts";
+import type { StreakDay } from "./streaks.ts";
 
 export interface LeetCodeProgressData {
   username: string;
   currentStreak: number;
   totalSolved: number;
   totalQuestions: number;
-  easy: DifficultyProgress;
-  medium: DifficultyProgress;
-  hard: DifficultyProgress;
+  /** Continuous submission calendar weeks (Sunday..Saturday columns). */
+  weeks: StreakDay[][];
+  /** Honest error message when the submission calendar cannot be read. */
+  calendarError: string | null;
 }
 
 export type LeetCodeResult =
   | { ok: true; data: LeetCodeProgressData }
   | { ok: false; error: string };
+
+export interface FetchLeetCodeOptions {
+  fetchImpl?: typeof fetch;
+  username?: string;
+  /** Overrides today's UTC date (YYYY-MM-DD) for deterministic tests. */
+  today?: string;
+}
 
 const LEETCODE_QUERY = `
   query getUserProgress($username: String!) {
@@ -35,14 +44,21 @@ const LEETCODE_QUERY = `
       }
       userCalendar {
         streak
+        submissionCalendar
       }
     }
   }
 `;
 
-export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
+export async function fetchLeetCodeProgress(
+  options: FetchLeetCodeOptions = {}
+): Promise<LeetCodeResult> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const username = options.username ?? SITE_PROFILE.leetcodeUsername;
+  const today = options.today ?? getUtcDateKey();
+
   try {
-    const response = await fetch("https://leetcode.com/graphql", {
+    const response = await fetchImpl("https://leetcode.com/graphql", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -52,7 +68,7 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
       },
       body: JSON.stringify({
         query: LEETCODE_QUERY,
-        variables: { username: SITE_PROFILE.leetcodeUsername },
+        variables: { username },
       }),
       next: { revalidate: 3600 },
     });
@@ -74,7 +90,8 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
           };
           userCalendar?: {
             streak?: number;
-          };
+            submissionCalendar?: string;
+          } | null;
         } | null;
       };
       errors?: Array<{ message: string }>;
@@ -91,7 +108,7 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
     if (!user) {
       return {
         ok: false,
-        error: `LeetCode user "${SITE_PROFILE.leetcodeUsername}" was not found.`,
+        error: `LeetCode user "${username}" was not found.`,
       };
     }
 
@@ -105,34 +122,35 @@ export async function fetchLeetCodeProgress(): Promise<LeetCodeResult> {
       solvedMap.set(item.difficulty, item.count);
     }
 
-    const easy: DifficultyProgress = {
-      solved: solvedMap.get("Easy") ?? 0,
-      total: totalMap.get("Easy") ?? 0,
-    };
-    const medium: DifficultyProgress = {
-      solved: solvedMap.get("Medium") ?? 0,
-      total: totalMap.get("Medium") ?? 0,
-    };
-    const hard: DifficultyProgress = {
-      solved: solvedMap.get("Hard") ?? 0,
-      total: totalMap.get("Hard") ?? 0,
-    };
+    const easySolved = solvedMap.get("Easy") ?? 0;
+    const mediumSolved = solvedMap.get("Medium") ?? 0;
+    const hardSolved = solvedMap.get("Hard") ?? 0;
 
-    const totalSolved =
-      solvedMap.get("All") ?? easy.solved + medium.solved + hard.solved;
+    const totalSolved = solvedMap.get("All") ?? easySolved + mediumSolved + hardSolved;
     const totalQuestions =
-      totalMap.get("All") ?? easy.total + medium.total + hard.total;
+      totalMap.get("All") ??
+      (totalMap.get("Easy") ?? 0) +
+        (totalMap.get("Medium") ?? 0) +
+        (totalMap.get("Hard") ?? 0);
+
+    const rawStreak = Number(user.userCalendar?.streak ?? 0);
+    const currentStreak =
+      Number.isFinite(rawStreak) && rawStreak > 0 ? Math.floor(rawStreak) : 0;
+
+    const calendar: LeetCodeCalendarResult = buildLeetCodeCalendar(
+      user.userCalendar?.submissionCalendar,
+      today
+    );
 
     return {
       ok: true,
       data: {
         username: user.username,
-        currentStreak: user.userCalendar?.streak ?? 0,
+        currentStreak,
         totalSolved,
         totalQuestions,
-        easy,
-        medium,
-        hard,
+        weeks: calendar.weeks,
+        calendarError: calendar.error,
       },
     };
   } catch (err) {

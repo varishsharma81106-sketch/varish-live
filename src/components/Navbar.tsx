@@ -1,13 +1,25 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
-const SECTION_LINKS = [
-  { label: "LeetCode", href: "/#leetcode" },
-  { label: "LinkedIn", href: "/#linkedin" },
-  { label: "Feed", href: "/#feed" },
+const NAV_LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Feed", href: "/feed" },
+  { label: "Me", href: "/me" },
 ] as const;
 
+function isActivePath(pathname: string, href: string): boolean {
+  if (href === "/") {
+    return pathname === "/";
+  }
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export function Navbar() {
+  const pathname = usePathname();
+
   return (
     <header className="border-b border-[#2e2e2e] bg-[#0e0e0e]">
       <nav
@@ -21,16 +33,22 @@ export function Navbar() {
           {SITE_PROFILE.name}
         </Link>
 
-        <div className="flex items-center gap-3 sm:gap-6">
-          {SECTION_LINKS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="whitespace-nowrap text-xs font-medium text-[#999999] transition-colors duration-150 hover:text-[#ffb800] sm:text-sm"
-            >
-              {item.label}
-            </Link>
-          ))}
+        <div className="flex items-center gap-4 sm:gap-6">
+          {NAV_LINKS.map((item) => {
+            const active = isActivePath(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`whitespace-nowrap text-sm font-medium transition-colors duration-150 hover:text-[#ffb800] ${
+                  active ? "text-[#ffb800]" : "text-[#999999]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </div>
       </nav>
     </header>

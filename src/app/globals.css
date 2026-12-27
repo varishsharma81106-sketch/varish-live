@@ -15,6 +15,7 @@
   --color-foreground: var(--text);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-pixel: var(--font-silkscreen), ui-monospace, SFMono-Regular, monospace;
 }
 
 html,
@@ -25,10 +26,176 @@ body {
   overflow-x: hidden;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
   outline: 2px solid #ffb800;
   outline-offset: 2px;
+}
+
+/* Page transitions (template.tsx) */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.page-transition {
+  animation: page-enter 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* LeetCode / GitHub rings draw in as an arc on load */
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--ring-circumference);
+  }
+  to {
+    stroke-dashoffset: var(--ring-offset);
+  }
+}
+
+.ring-progress {
+  animation: ring-draw 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Story section: background strip + scroll reveal (AboutSection.tsx) */
+@keyframes story-strip-slide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.story-strip {
+  animation: story-strip-slide 48s linear infinite;
+}
+
+.story-reveal {
+  opacity: 0;
+  transform: translate3d(-40px, 0, 0);
+  transition:
+    opacity 520ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.story-reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* "More from my events" sliding gallery (MoreEventsGallery.tsx) */
+@keyframes more-events-slide {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.more-events-track {
+  animation: more-events-slide 42s linear infinite;
+}
+
+.more-events-viewport:hover .more-events-track,
+.more-events-viewport:focus-within .more-events-track {
+  animation-play-state: paused;
+}
+
+/* Calendars scroll inside their own card on phones */
+.activity-scroll {
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.activity-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+
+.activity-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.activity-scroll::-webkit-scrollbar-thumb {
+  background-color: #3a3a3a;
+  border-radius: 999px;
+}
+
+/* GitHub / LeetCode activity squares pop in one after another */
+@keyframes activity-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.activity-cell {
+  opacity: 0;
+  transform: scale(0.35);
+}
+
+.activity-grid.is-in .activity-cell {
+  animation: activity-pop 260ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(var(--cell-index, 0) * 3ms);
+}
+
+@media (scripting: none) {
+  .story-reveal,
+  .activity-cell {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .page-transition,
+  .ring-progress,
+  .story-strip,
+  .more-events-track {
+    animation: none;
+  }
+
+  .story-reveal,
+  .activity-cell {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .activity-grid.is-in .activity-cell {
+    animation: none;
+  }
+
+  /* Gallery becomes a static, swipeable row with no duplicate copy. */
+  .more-events-viewport {
+    overflow-x: auto;
+  }
+
+  .more-events-track > [aria-hidden="true"] {
+    display: none;
+  }
 }

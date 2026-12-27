@@ -9,6 +9,7 @@ import {
   preparePhotoForUpload,
 } from "@/lib/clientPhoto";
 import type { FeedPhoto, FeedPost } from "@/lib/db";
+import { formatFeedDateTime } from "@/lib/feedFormat";
 import { FEED_MAX_CHARS, FEED_MAX_PHOTOS } from "@/lib/feedValidation";
 
 interface FeedSectionProps {
@@ -27,21 +28,6 @@ interface EditablePhoto {
   photo: FeedPhoto | null;
   uploading: boolean;
   isNew: boolean;
-}
-
-function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) {
-    return iso;
-  }
-  return new Intl.DateTimeFormat("en-IN", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
 }
 
 function createEntryKey(): string {
@@ -658,7 +644,7 @@ export function FeedSection({
                     suppressHydrationWarning
                     className="font-mono text-xs tabular-nums text-[#999999]"
                   >
-                    {formatDateTime(item.createdAt)}
+                    {formatFeedDateTime(item.createdAt)}
                   </time>
 
                   {isOwner && !isEditing && (

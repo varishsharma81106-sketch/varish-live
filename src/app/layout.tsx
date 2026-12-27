@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
 import { getViewerState } from "@/auth";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
@@ -14,6 +14,13 @@ const inter = Inter({
 const jetbrainsMono = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
   subsets: ["latin"],
+});
+
+const silkscreen = Silkscreen({
+  weight: "700",
+  variable: "--font-silkscreen",
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -31,7 +38,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${inter.variable} ${jetbrainsMono.variable} ${silkscreen.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#0e0e0e] font-sans text-[#f2f2f2]">
         <Navbar />

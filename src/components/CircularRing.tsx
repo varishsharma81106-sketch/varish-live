@@ -1,8 +1,11 @@
+import type { CSSProperties, ReactNode } from "react";
+
 interface CircularRingProps {
   value: number;
   max: number;
   label: string;
   sublabel: string;
+  displayValue?: ReactNode;
 }
 
 export function CircularRing({
@@ -10,6 +13,7 @@ export function CircularRing({
   max,
   label,
   sublabel,
+  displayValue,
 }: CircularRingProps) {
   const size = 120;
   const strokeWidth = 8;
@@ -49,13 +53,20 @@ export function CircularRing({
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={offset}
+            className="ring-progress"
+            style={
+              {
+                "--ring-circumference": circumference,
+                "--ring-offset": offset,
+              } as CSSProperties
+            }
           />
         )}
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
         <span className="font-mono text-2xl font-semibold tabular-nums leading-none text-[#f2f2f2]">
-          {value}
+          {displayValue ?? value}
         </span>
         <span className="mt-1 font-mono text-[11px] tabular-nums text-[#999999]">
           {sublabel}

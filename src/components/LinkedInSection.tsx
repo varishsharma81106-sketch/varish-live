@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FaLinkedin } from "react-icons/fa6";
+import { LinkedInHint } from "@/components/LinkedInHint";
 import type { LinkedInPostItem } from "@/lib/db";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
@@ -85,15 +86,18 @@ export function LinkedInSection({
     <section
       id="linkedin"
       aria-labelledby="linkedin-heading"
-      className="rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6 space-y-4"
+      className="scroll-mt-6 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#2e2e2e] pb-3">
-        <h2
-          id="linkedin-heading"
-          className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]"
-        >
-          LinkedIn
-        </h2>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          <h2
+            id="linkedin-heading"
+            className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]"
+          >
+            LinkedIn
+          </h2>
+          <LinkedInHint />
+        </div>
 
         {isOwner && (
           <button
