@@ -7,8 +7,6 @@ a "radar" that shows the last area Varish checked in from.
 
 **Live site:** https://varish-sharma-01.vercel.app/
 
-This project was built with AI coding agents (see the note at the bottom).
-
 ---
 
 ## Pages
@@ -295,12 +293,3 @@ Blob store are external — the app connects to them with `DATABASE_URL` and
 - Persisting snake learning per visitor with consent, instead of resetting.
 - More tests in CI (GitHub Actions) for the Playwright checks.
 
----
-
-## Built with AI assistance
-
-Honest note: this site was built with AI coding agents. Varish Sharma gave the
-direction — the design, the feature list, the privacy rules — and did the
-testing: checking pages on phones and desktop, reporting bugs, and approving
-each change. The AI agents wrote the code, the tests and the docs from those
-instructions.
