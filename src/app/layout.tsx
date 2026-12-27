@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Silkscreen } from "next/font/google";
 import { getViewerState } from "@/auth";
+import { FallingBlocks } from "@/components/FallingBlocks";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { SITE_PROFILE } from "@/lib/siteConfig";
@@ -41,6 +42,8 @@ export default async function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable} ${silkscreen.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-[#0e0e0e] font-sans text-[#f2f2f2]">
+        {/* One fixed ambient canvas behind every page (Home, Feed, Me). */}
+        <FallingBlocks className="fixed inset-0 -z-10 h-full w-full" />
         <Navbar />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {children}

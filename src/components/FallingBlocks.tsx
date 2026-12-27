@@ -3,19 +3,54 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Ambient falling pixel blocks behind page content (home "About Me", /feed,
- * /me). Small hand-made block shapes drift down as if caught in a slow wind,
- * mostly through the side margins, with occasional small purple-gradient
- * star sparkles (the one deliberate exception to the no-gradient rule).
+ * Ambient falling pixel blocks behind ALL page content (home, feed, me —
+ * mounted once in the root layout). Small hand-made block shapes in bright,
+ * rich colours drift down across the full width as if caught in a slow wind,
+ * with occasional small purple-gradient star sparkles (the one deliberate
+ * exception to the no-gradient rule).
  *
- * One lightweight canvas per mount: dim, behind content (-z-10 in the
- * caller's classes), pointer-events-none so clicks and scrolling are never
- * blocked, fewer blocks on phones, paused when the tab is hidden or the
- * canvas is off screen, and completely off under prefers-reduced-motion.
+ * One fixed, lightweight canvas: behind all content (-z-10 in the caller's
+ * classes), pointer-events-none so clicks and scrolling are never blocked,
+ * fades out completely while curious mode is open (CSS via
+ * `html.curious-open`), paused when the tab is hidden or the canvas is off
+ * screen, and completely off under prefers-reduced-motion.
  */
 
-/** Warm site colours plus a couple of accents to keep it colourful. */
-const BLOCK_COLORS = ["#ffb800", "#f2f2f2", "#999999", "#ff8a00", "#a78bfa"];
+/**
+ * Named settings — adjust the amount, brightness, sizes and speeds here.
+ */
+const FALLING_BLOCKS_SETTINGS = {
+  /** Pieces on screen: 25-35 on desktop, 10-15 on phones. */
+  desktopCount: 30,
+  mobileCount: 12,
+  /** Viewport widths below this use the mobile count. */
+  mobileWidthPx: 640,
+  /** Master brightness multiplier for every piece's alpha. */
+  brightness: 1.0,
+  /** Per-piece alpha range (before the brightness multiplier). */
+  minAlpha: 0.35,
+  maxAlpha: 0.72,
+  /** Small size variety, in CSS pixels per block cell. */
+  minCellPx: 3,
+  maxCellPx: 8,
+  /** Gentle fall speeds, in CSS pixels per second. */
+  minFallSpeedPx: 8,
+  maxFallSpeedPx: 30,
+  /** Share of pieces biased toward the side margins; the rest span full width. */
+  marginSpawnShare: 0.3,
+} as const;
+
+/** Bright, rich colours: red, orange, yellow, lime, cyan, blue, pink, purple. */
+const BLOCK_COLORS = [
+  "#ff3b30",
+  "#ff8a00",
+  "#ffb800",
+  "#32cd32",
+  "#22d3ee",
+  "#3b82f6",
+  "#ec4899",
+  "#a78bfa",
+];
 
 /** Small pixel shapes (cells on a grid), designed for this effect. */
 const BLOCK_SHAPES: ReadonlyArray<readonly (readonly [number, number])[]> = [
@@ -25,10 +60,6 @@ const BLOCK_SHAPES: ReadonlyArray<readonly (readonly [number, number])[]> = [
   [[0, 0], [1, 0], [2, 0]], // tiny bar
   [[0, 0], [1, 0], [0, 1]], // corner
 ];
-
-const DESKTOP_BLOCK_COUNT = 24;
-const MOBILE_BLOCK_COUNT = 10;
-const MOBILE_WIDTH_PX = 640;
 
 interface FallingBlock {
   x: number;
@@ -56,10 +87,13 @@ function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
 }
 
-/** Bias spawns toward the side margins, with some spread across the middle. */
+/**
+ * Spawns span the full width; a configurable share is biased toward the
+ * side margins for a bit of structure.
+ */
 function spawnX(width: number): number {
   const margin = width * 0.16;
-  if (Math.random() < 0.65) {
+  if (Math.random() < FALLING_BLOCKS_SETTINGS.marginSpawnShare) {
     return Math.random() < 0.5
       ? Math.random() * margin
       : width - Math.random() * margin;
@@ -71,13 +105,23 @@ function makeBlock(width: number, height: number, atTop: boolean): FallingBlock 
   return {
     x: spawnX(width),
     y: atTop ? randomBetween(-40, -8) : Math.random() * height,
-    vy: randomBetween(9, 26),
+    vy: randomBetween(
+      FALLING_BLOCKS_SETTINGS.minFallSpeedPx,
+      FALLING_BLOCKS_SETTINGS.maxFallSpeedPx
+    ),
     driftAmp: randomBetween(4, 14),
     driftFreq: randomBetween(0.4, 1.1),
     driftPhase: Math.random() * Math.PI * 2,
-    cell: randomBetween(3, 6),
+    cell: randomBetween(
+      FALLING_BLOCKS_SETTINGS.minCellPx,
+      FALLING_BLOCKS_SETTINGS.maxCellPx
+    ),
     color: BLOCK_COLORS[Math.floor(Math.random() * BLOCK_COLORS.length)],
-    alpha: randomBetween(0.16, 0.42),
+    alpha:
+      randomBetween(
+        FALLING_BLOCKS_SETTINGS.minAlpha,
+        FALLING_BLOCKS_SETTINGS.maxAlpha
+      ) * FALLING_BLOCKS_SETTINGS.brightness,
     shape: BLOCK_SHAPES[Math.floor(Math.random() * BLOCK_SHAPES.length)],
   };
 }
@@ -142,7 +186,9 @@ export function FallingBlocks({ className = "" }: FallingBlocksProps) {
     let reducedMotion = motionQuery?.matches ?? false;
 
     function targetCount(): number {
-      return width < MOBILE_WIDTH_PX ? MOBILE_BLOCK_COUNT : DESKTOP_BLOCK_COUNT;
+      return width < FALLING_BLOCKS_SETTINGS.mobileWidthPx
+        ? FALLING_BLOCKS_SETTINGS.mobileCount
+        : FALLING_BLOCKS_SETTINGS.desktopCount;
     }
 
     function resize() {
@@ -356,7 +402,7 @@ export function FallingBlocks({ className = "" }: FallingBlocksProps) {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className={`pointer-events-none ${className}`}
+      className={`pointer-events-none falling-blocks ${className}`}
     />
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewerState } from "@/auth";
-import { FallingBlocks } from "@/components/FallingBlocks";
 import { FeedSection } from "@/components/FeedSection";
 import { isBlobConfigured } from "@/lib/blobStorage";
 import { getFeedPosts } from "@/lib/db";
@@ -21,8 +20,6 @@ export default async function FeedPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      {/* Ambient falling blocks behind the page, mostly in the margins. */}
-      <FallingBlocks className="fixed inset-0 -z-10 h-full w-full" />
       <h1 className="sr-only">Feed</h1>
       <FeedSection
         initialItems={feedResult.data.items}

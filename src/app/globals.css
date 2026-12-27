@@ -136,6 +136,16 @@ html.curious-open .hero-section {
   }
 }
 
+/* Falling blocks (mounted once in layout.tsx) fade out completely while
+   curious mode is open and fade back in when it closes. */
+.falling-blocks {
+  transition: opacity 250ms ease-out;
+}
+
+html.curious-open .falling-blocks {
+  opacity: 0;
+}
+
 /* Slow blink for the small lime square beside "curious? click here". */
 @keyframes curious-square-blink {
   0%,
@@ -267,6 +277,10 @@ html.curious-open .hero-content {
 
   /* Curious mode still opens, just without the grow/shrink animation. */
   .hero-section {
+    transition: none;
+  }
+
+  .falling-blocks {
     transition: none;
   }
 
