@@ -97,7 +97,9 @@ textarea:focus-visible {
   animation: story-strip-slide-reverse 48s linear infinite;
 }
 
-/* Curious mode overlay fades in over the page (HeroSnake.tsx) */
+/* Curious mode (HeroSnake.tsx): the hero name/button layer fades out in
+   place — no layout jump — while the compact board panel fades in inside
+   the exact same area. */
 @keyframes curious-fade-in {
   from {
     opacity: 0;
@@ -109,6 +111,15 @@ textarea:focus-visible {
 
 .curious-overlay {
   animation: curious-fade-in 220ms ease-out both;
+}
+
+.hero-content {
+  transition: opacity 250ms ease-out;
+}
+
+html.curious-open .hero-content {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Story cards rise and scale in; photos pop one after another, then the
@@ -218,10 +229,16 @@ textarea:focus-visible {
   .story-reveal,
   .story-photo,
   .story-text,
-  .activity-cell {
+  .activity-cell,
+  .hero-content {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  /* Curious mode still hides the hero content, just without the fade. */
+  html.curious-open .hero-content {
+    opacity: 0;
   }
 
   .activity-grid.is-in .activity-cell {

@@ -84,7 +84,7 @@ function ScoreChart({ history }: { history: number[] }) {
     <svg
       viewBox="0 0 100 30"
       preserveAspectRatio="none"
-      className="h-10 w-full"
+      className="h-8 w-full"
       role="img"
       aria-label={`Average score over the last ${history.length} games, currently ${averages[averages.length - 1].toFixed(1)}`}
     >
@@ -153,6 +153,16 @@ export function HeroSnake() {
     window.addEventListener(CURIOUS_MODE_EVENT, handler);
     return () => window.removeEventListener(CURIOUS_MODE_EVENT, handler);
   }, []);
+
+  // Fade the hero name/button layer out in place (no layout jump) while
+  // curious mode is open; the class is removed on close and on unmount.
+  useEffect(() => {
+    if (!curiousOpen) {
+      return;
+    }
+    document.documentElement.classList.add("curious-open");
+    return () => document.documentElement.classList.remove("curious-open");
+  }, [curiousOpen]);
 
   // Load the learned brain, stats and history once (deferred so the initial
   // render matches the server). Never throws on storage problems.
@@ -384,7 +394,6 @@ export function HeroSnake() {
     backgroundObserver.observe(wrapper);
 
     let boardObserver: ResizeObserver | null = null;
-    let previousOverflow = "";
     if (curiousOpen) {
       const boardContainer = boardRef.current;
       if (boardContainer && boardCtx && boardCanvasRef.current) {
@@ -398,8 +407,6 @@ export function HeroSnake() {
         });
         boardObserver.observe(boardContainer);
       }
-      previousOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
       closeBtnRef.current?.focus();
     }
 
@@ -576,9 +583,6 @@ export function HeroSnake() {
       document.removeEventListener("visibilitychange", handleVisibility);
       motionQuery?.removeEventListener("change", handleMotionChange);
       window.removeEventListener("pagehide", handlePageHide);
-      if (curiousOpen) {
-        document.body.style.overflow = previousOverflow;
-      }
       manualStepRef.current = null;
       persist();
     };
@@ -690,12 +694,11 @@ export function HeroSnake() {
       {curiousOpen && (
         <div
           role="dialog"
-          aria-modal="true"
           aria-label="Curious mode: the learning snake"
-          className="curious-overlay fixed inset-0 z-50 flex flex-col gap-3 bg-[#0e0e0e] p-4 sm:gap-4 sm:p-6"
+          className="curious-overlay absolute inset-0 z-20 flex flex-col gap-2 bg-[#0e0e0e] p-3 sm:gap-3 sm:p-4"
         >
           <div className="flex shrink-0 items-center justify-between gap-3">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-[#999999]">
+            <p className="font-mono text-[10px] uppercase tracking-wider text-[#999999]">
               curious mode
             </p>
             <button
@@ -711,7 +714,7 @@ export function HeroSnake() {
 
           <div
             ref={boardRef}
-            className="relative min-h-[160px] flex-1 overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e]"
+            className="relative min-h-[120px] flex-1 overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e]"
             style={{ touchAction: "none" }}
             onPointerDown={handleBoardPointerDown}
             onPointerUp={handleBoardPointerUp}
@@ -722,22 +725,22 @@ export function HeroSnake() {
             <canvas ref={boardCanvasRef} className="block h-full w-full" />
           </div>
 
-          <div className="shrink-0 space-y-1 text-center">
-            <p className="text-sm text-[#f2f2f2]">
+          <div className="shrink-0 space-y-0.5 text-center">
+            <p className="text-xs text-[#f2f2f2] sm:text-sm">
               The longer you stay, the better it gets.
             </p>
-            <p className="text-xs text-[#999999]">
+            <p className="text-[11px] text-[#999999]">
               This snake is learning by itself, in your browser.
             </p>
           </div>
 
-          <div className="shrink-0 space-y-1">
-            <p className="text-center font-mono text-xs tabular-nums text-[#f2f2f2]">
+          <div className="shrink-0 space-y-0.5">
+            <p className="text-center font-mono text-[11px] tabular-nums text-[#f2f2f2]">
               games played {panel.games} · current score {panel.currentScore} ·
               best {panel.best}
             </p>
             {manualOn && (
-              <p className="text-center font-mono text-xs tabular-nums text-[#32cd32]">
+              <p className="text-center font-mono text-[11px] tabular-nums text-[#32cd32]">
                 your score {manualScore}
                 {manualLastScore !== null
                   ? ` · your last run ${manualLastScore}`
@@ -746,7 +749,7 @@ export function HeroSnake() {
             )}
           </div>
 
-          <div className="mx-auto w-full max-w-sm shrink-0">
+          <div className="mx-auto w-full max-w-xs shrink-0 sm:max-w-sm">
             <ScoreChart history={panel.history} />
             {panel.history.length >= 2 && (
               <p className="text-center text-[10px] text-[#999999]">
@@ -755,17 +758,17 @@ export function HeroSnake() {
             )}
           </div>
 
-          <div className="flex shrink-0 flex-col items-center gap-1">
+          <div className="flex shrink-0 flex-col items-center gap-0.5">
             <button
               type="button"
               onClick={toggleManual}
               aria-pressed={manualOn}
-              className="inline-flex min-h-11 items-center justify-center rounded border border-[#32cd32] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#32cd32] transition-colors duration-150 hover:bg-[#32cd32] hover:text-[#0e0e0e]"
+              className="inline-flex min-h-11 items-center justify-center rounded border border-[#32cd32] px-5 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#32cd32] transition-colors duration-150 hover:bg-[#32cd32] hover:text-[#0e0e0e] sm:text-xs"
             >
               {manualOn ? "let it learn again" : "play yourself"}
             </button>
             {manualOn && (
-              <p className="text-center text-[11px] text-[#999999]">
+              <p className="text-center text-[10px] text-[#999999]">
                 arrow keys or swipe to steer · your moves never change what it
                 has learned
               </p>
