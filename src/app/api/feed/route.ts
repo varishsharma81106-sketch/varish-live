@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { requireOwnerOnServer } from "@/auth";
 import { createFeedPost, getFeedPosts, isDbConfigured } from "@/lib/db";
-import { validateFeedContent } from "@/lib/feedValidation";
+import {
+  validateFeedDraft,
+  validateFeedPhotos,
+} from "@/lib/feedValidation";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -45,20 +48,31 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { content?: unknown };
+  let body: { content?: unknown; photos?: unknown };
   try {
-    body = (await request.json()) as { content?: unknown };
+    body = (await request.json()) as { content?: unknown; photos?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const validation = validateFeedContent(body.content);
+  const photosValidation = validateFeedPhotos(body.photos);
+  if (!photosValidation.ok) {
+    return NextResponse.json({ error: photosValidation.error }, { status: 400 });
+  }
+
+  const validation = validateFeedDraft(
+    body.content,
+    photosValidation.photos.length
+  );
   if (!validation.ok) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
   try {
-    const item = await createFeedPost(validation.content);
+    const item = await createFeedPost(
+      validation.content,
+      photosValidation.photos
+    );
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {
     return NextResponse.json(

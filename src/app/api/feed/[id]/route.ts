@@ -1,10 +1,30 @@
 import { NextResponse } from "next/server";
 import { requireOwnerOnServer } from "@/auth";
-import { deleteFeedPost, isDbConfigured, updateFeedPost } from "@/lib/db";
-import { validateFeedContent } from "@/lib/feedValidation";
+import { deleteFeedPhotoBlobs } from "@/lib/blobStorage";
+import {
+  deleteFeedPost,
+  getFeedPostById,
+  isDbConfigured,
+  updateFeedPost,
+} from "@/lib/db";
+import {
+  validateFeedDraft,
+  validateFeedPhotos,
+} from "@/lib/feedValidation";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
+}
+
+async function deleteBlobsBestEffort(pathnames: string[]): Promise<void> {
+  if (pathnames.length === 0) {
+    return;
+  }
+  try {
+    await deleteFeedPhotoBlobs(pathnames);
+  } catch {
+    // The database change already succeeded; an orphaned blob is non-fatal.
+  }
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
@@ -29,24 +49,43 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Invalid post ID." }, { status: 400 });
   }
 
-  let body: { content?: unknown };
+  let body: { content?: unknown; photos?: unknown };
   try {
-    body = (await request.json()) as { content?: unknown };
+    body = (await request.json()) as { content?: unknown; photos?: unknown };
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const validation = validateFeedContent(body.content);
-  if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
-  }
-
   try {
-    const item = await updateFeedPost(postId, validation.content);
-    if (!item) {
+    const existing = await getFeedPostById(postId);
+    if (!existing) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
-    return NextResponse.json({ item });
+
+    let photos = existing.photos;
+    if (body.photos !== undefined) {
+      const photosValidation = validateFeedPhotos(body.photos);
+      if (!photosValidation.ok) {
+        return NextResponse.json(
+          { error: photosValidation.error },
+          { status: 400 }
+        );
+      }
+      photos = photosValidation.photos;
+    }
+
+    const validation = validateFeedDraft(body.content, photos.length);
+    if (!validation.ok) {
+      return NextResponse.json({ error: validation.error }, { status: 400 });
+    }
+
+    const updated = await updateFeedPost(postId, validation.content, photos);
+    if (!updated) {
+      return NextResponse.json({ error: "Post not found." }, { status: 404 });
+    }
+
+    await deleteBlobsBestEffort(updated.removedPathnames);
+    return NextResponse.json({ item: updated.post });
   } catch (err) {
     return NextResponse.json(
       {
@@ -85,6 +124,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!deleted) {
       return NextResponse.json({ error: "Post not found." }, { status: 404 });
     }
+    await deleteBlobsBestEffort(deleted.pathnames);
     return NextResponse.json({ deleted: true });
   } catch (err) {
     return NextResponse.json(

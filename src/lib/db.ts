@@ -1,8 +1,17 @@
-import mysql, { type Pool, type RowDataPacket } from "mysql2/promise";
+import mysql, {
+  type Pool,
+  type PoolConnection,
+  type ResultSetHeader,
+  type RowDataPacket,
+} from "mysql2/promise";
+import type { FeedPhoto } from "./feedValidation.ts";
+
+export type { FeedPhoto };
 
 export interface FeedPost {
   id: number;
   content: string;
+  photos: FeedPhoto[];
   createdAt: string;
   updatedAt: string;
 }
@@ -11,6 +20,15 @@ export interface FeedPageData {
   items: FeedPost[];
   total: number;
   hasMore: boolean;
+}
+
+export interface DeletedFeedPost {
+  pathnames: string[];
+}
+
+export interface UpdatedFeedPost {
+  post: FeedPost;
+  removedPathnames: string[];
 }
 
 export interface LinkedInPostItem {
@@ -91,6 +109,21 @@ async function ensureSchema(): Promise<Pool> {
       `);
 
       await pool.query(`
+        CREATE TABLE IF NOT EXISTS feed_post_photos (
+          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+          post_id BIGINT NOT NULL,
+          url VARCHAR(1024) NOT NULL,
+          pathname VARCHAR(512) NOT NULL,
+          width INT NOT NULL,
+          height INT NOT NULL,
+          sort_order INT NOT NULL DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          INDEX idx_feed_post_photos_post (post_id, sort_order),
+          INDEX idx_feed_post_photos_pathname (pathname)
+        )
+      `);
+
+      await pool.query(`
         CREATE TABLE IF NOT EXISTS linkedin_posts (
           id BIGINT AUTO_INCREMENT PRIMARY KEY,
           embed_url VARCHAR(512) NOT NULL,
@@ -126,6 +159,14 @@ interface FeedRow extends RowDataPacket {
   updated_at: Date | string;
 }
 
+interface FeedPhotoRow extends RowDataPacket {
+  post_id?: number;
+  url: string;
+  pathname: string;
+  width: number;
+  height: number;
+}
+
 interface CountRow extends RowDataPacket {
   total: number;
 }
@@ -137,13 +178,74 @@ interface LinkedInRow extends RowDataPacket {
   created_at: Date | string;
 }
 
-function mapFeedRow(row: FeedRow): FeedPost {
+function mapPhotoRow(row: FeedPhotoRow): FeedPhoto {
+  return {
+    url: row.url,
+    pathname: row.pathname,
+    width: Number(row.width),
+    height: Number(row.height),
+  };
+}
+
+function mapFeedRow(row: FeedRow, photos: FeedPhoto[] = []): FeedPost {
   return {
     id: Number(row.id),
-    content: row.content,
+    content: row.content ?? "",
+    photos,
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
+}
+
+async function insertFeedPhotoRows(
+  connection: PoolConnection,
+  postId: number,
+  photos: FeedPhoto[]
+): Promise<void> {
+  if (photos.length === 0) {
+    return;
+  }
+  const values = photos.map((photo, index) => [
+    postId,
+    photo.url,
+    photo.pathname,
+    photo.width,
+    photo.height,
+    index,
+  ]);
+  await connection.query(
+    `INSERT INTO feed_post_photos
+      (post_id, url, pathname, width, height, sort_order)
+     VALUES ?`,
+    [values]
+  );
+}
+
+async function getPhotosForPostIds(
+  pool: Pool,
+  postIds: number[]
+): Promise<Map<number, FeedPhoto[]>> {
+  const photosByPost = new Map<number, FeedPhoto[]>();
+  if (postIds.length === 0) {
+    return photosByPost;
+  }
+
+  const [photoRows] = await pool.query<FeedPhotoRow[]>(
+    `SELECT post_id, url, pathname, width, height
+     FROM feed_post_photos
+     WHERE post_id IN (?)
+     ORDER BY post_id ASC, sort_order ASC, id ASC`,
+    [postIds]
+  );
+
+  for (const row of photoRows) {
+    const postId = Number(row.post_id);
+    const list = photosByPost.get(postId) ?? [];
+    list.push(mapPhotoRow(row));
+    photosByPost.set(postId, list);
+  }
+
+  return photosByPost;
 }
 
 export async function getFeedPosts(
@@ -171,8 +273,14 @@ export async function getFeedPosts(
       ),
     ]);
 
+    const photosByPost = await getPhotosForPostIds(
+      pool,
+      rows.map((row) => Number(row.id))
+    );
     const total = Number(countRows[0]?.total ?? 0);
-    const items = rows.map(mapFeedRow);
+    const items = rows.map((row) =>
+      mapFeedRow(row, photosByPost.get(Number(row.id)) ?? [])
+    );
 
     return {
       configured: true,
@@ -193,54 +301,169 @@ export async function getFeedPosts(
   }
 }
 
-export async function createFeedPost(content: string): Promise<FeedPost> {
+export async function getFeedPostById(id: number): Promise<FeedPost | null> {
   const pool = await ensureSchema();
-  const clean = content.trim().slice(0, 500);
-
-  const [result] = await pool.query<mysql.ResultSetHeader>(
-    "INSERT INTO feed_posts (content) VALUES (?)",
-    [clean]
-  );
-
   const [rows] = await pool.query<FeedRow[]>(
     "SELECT id, content, created_at, updated_at FROM feed_posts WHERE id = ? LIMIT 1",
-    [result.insertId]
+    [id]
   );
+  if (!rows[0]) {
+    return null;
+  }
 
-  return mapFeedRow(rows[0]);
+  const photosByPost = await getPhotosForPostIds(pool, [id]);
+  return mapFeedRow(rows[0], photosByPost.get(id) ?? []);
+}
+
+export async function createFeedPost(
+  content: string,
+  photos: FeedPhoto[] = []
+): Promise<FeedPost> {
+  const pool = await ensureSchema();
+  const clean = content.trim().slice(0, 500);
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [result] = await connection.query<ResultSetHeader>(
+      "INSERT INTO feed_posts (content) VALUES (?)",
+      [clean]
+    );
+    const postId = Number(result.insertId);
+    await insertFeedPhotoRows(connection, postId, photos);
+
+    const [rows] = await connection.query<FeedRow[]>(
+      "SELECT id, content, created_at, updated_at FROM feed_posts WHERE id = ? LIMIT 1",
+      [postId]
+    );
+
+    await connection.commit();
+    return mapFeedRow(rows[0], photos);
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Ignore rollback errors; surface the original failure.
+    }
+    throw err;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function updateFeedPost(
   id: number,
-  content: string
-): Promise<FeedPost | null> {
+  content: string,
+  photos: FeedPhoto[] = []
+): Promise<UpdatedFeedPost | null> {
   const pool = await ensureSchema();
   const clean = content.trim().slice(0, 500);
+  const connection = await pool.getConnection();
 
-  const [result] = await pool.query<mysql.ResultSetHeader>(
-    "UPDATE feed_posts SET content = ? WHERE id = ?",
-    [clean, id]
-  );
+  try {
+    await connection.beginTransaction();
 
-  if (result.affectedRows === 0) {
-    return null;
+    const [existingRows] = await connection.query<FeedRow[]>(
+      "SELECT id, content, created_at, updated_at FROM feed_posts WHERE id = ? LIMIT 1 FOR UPDATE",
+      [id]
+    );
+    if (!existingRows[0]) {
+      await connection.rollback();
+      return null;
+    }
+
+    const [existingPhotoRows] = await connection.query<FeedPhotoRow[]>(
+      "SELECT pathname FROM feed_post_photos WHERE post_id = ? ORDER BY sort_order ASC, id ASC",
+      [id]
+    );
+    const keptPathnames = new Set(photos.map((photo) => photo.pathname));
+    const removedPathnames = existingPhotoRows
+      .map((row) => row.pathname)
+      .filter((pathname) => !keptPathnames.has(pathname));
+
+    await connection.query(
+      "UPDATE feed_posts SET content = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
+      [clean, id]
+    );
+    await connection.query("DELETE FROM feed_post_photos WHERE post_id = ?", [
+      id,
+    ]);
+    await insertFeedPhotoRows(connection, id, photos);
+
+    const [updatedRows] = await connection.query<FeedRow[]>(
+      "SELECT id, content, created_at, updated_at FROM feed_posts WHERE id = ? LIMIT 1",
+      [id]
+    );
+
+    await connection.commit();
+    return {
+      post: mapFeedRow(updatedRows[0], photos),
+      removedPathnames,
+    };
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Ignore rollback errors; surface the original failure.
+    }
+    throw err;
+  } finally {
+    connection.release();
   }
-
-  const [rows] = await pool.query<FeedRow[]>(
-    "SELECT id, content, created_at, updated_at FROM feed_posts WHERE id = ? LIMIT 1",
-    [id]
-  );
-
-  return rows[0] ? mapFeedRow(rows[0]) : null;
 }
 
-export async function deleteFeedPost(id: number): Promise<boolean> {
+export async function deleteFeedPost(
+  id: number
+): Promise<DeletedFeedPost | null> {
   const pool = await ensureSchema();
-  const [result] = await pool.query<mysql.ResultSetHeader>(
-    "DELETE FROM feed_posts WHERE id = ?",
-    [id]
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [existingRows] = await connection.query<FeedRow[]>(
+      "SELECT id FROM feed_posts WHERE id = ? LIMIT 1 FOR UPDATE",
+      [id]
+    );
+    if (!existingRows[0]) {
+      await connection.rollback();
+      return null;
+    }
+
+    const [photoRows] = await connection.query<FeedPhotoRow[]>(
+      "SELECT pathname FROM feed_post_photos WHERE post_id = ?",
+      [id]
+    );
+
+    await connection.query("DELETE FROM feed_post_photos WHERE post_id = ?", [
+      id,
+    ]);
+    await connection.query("DELETE FROM feed_posts WHERE id = ?", [id]);
+
+    await connection.commit();
+    return { pathnames: photoRows.map((row) => row.pathname) };
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Ignore rollback errors; surface the original failure.
+    }
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function isFeedPhotoPathnameInUse(
+  pathname: string
+): Promise<boolean> {
+  const pool = await ensureSchema();
+  const [rows] = await pool.query<CountRow[]>(
+    "SELECT COUNT(*) AS total FROM feed_post_photos WHERE pathname = ?",
+    [pathname]
   );
-  return result.affectedRows > 0;
+  return Number(rows[0]?.total ?? 0) > 0;
 }
 
 export async function getLinkedInPosts(): Promise<
@@ -289,7 +512,7 @@ export async function createLinkedInPost(input: {
   const pool = await ensureSchema();
   const caption = input.caption.trim().slice(0, 240);
 
-  const [result] = await pool.query<mysql.ResultSetHeader>(
+  const [result] = await pool.query<ResultSetHeader>(
     "INSERT INTO linkedin_posts (embed_url, caption) VALUES (?, ?)",
     [input.embedUrl, caption]
   );
@@ -309,7 +532,7 @@ export async function createLinkedInPost(input: {
 
 export async function deleteLinkedInPost(id: number): Promise<boolean> {
   const pool = await ensureSchema();
-  const [result] = await pool.query<mysql.ResultSetHeader>(
+  const [result] = await pool.query<ResultSetHeader>(
     "DELETE FROM linkedin_posts WHERE id = ?",
     [id]
   );

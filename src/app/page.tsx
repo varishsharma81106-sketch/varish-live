@@ -6,6 +6,7 @@ import { getViewerState } from "@/auth";
 import { CircularRing } from "@/components/CircularRing";
 import { FeedSection } from "@/components/FeedSection";
 import { LinkedInSection } from "@/components/LinkedInSection";
+import { isBlobConfigured } from "@/lib/blobStorage";
 import { getFeedPosts, getLinkedInPosts } from "@/lib/db";
 import { fetchLeetCodeProgress } from "@/lib/leetcode";
 import { SITE_PROFILE } from "@/lib/siteConfig";
@@ -204,6 +205,7 @@ export default async function HomePage() {
           initialTotal={feedResult.data.total}
           initialHasMore={feedResult.data.hasMore}
           dbConfigured={feedResult.configured}
+          photoStorageConfigured={isBlobConfigured()}
           dbError={feedResult.error}
           isOwner={viewer.isOwner}
         />
