@@ -41,7 +41,9 @@ export default async function RootLayout({
       lang="en"
       className={`${inter.variable} ${jetbrainsMono.variable} ${silkscreen.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-[#0e0e0e] font-sans text-[#f2f2f2]">
+      {/* No background here on purpose: <html> paints the page background so
+          the fixed FallingBlocks canvas (-z-10) stays visible beneath content. */}
+      <body className="flex min-h-full flex-col font-sans text-[#f2f2f2]">
         {/* One fixed ambient canvas behind every page (Home, Feed, Me). */}
         <FallingBlocks className="fixed inset-0 -z-10 h-full w-full" />
         <Navbar />
