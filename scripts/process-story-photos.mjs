@@ -6,8 +6,30 @@ import sharp from "sharp";
 const SUPPORTED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 const SAFE_BASENAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const DEFAULT_MAX_DIMENSION = 1600;
+/** Small variants for the sliding strip behind "About Me" (keeps traffic low). */
+const DEFAULT_THUMB_MAX_DIMENSION = 480;
 const DEFAULT_INPUT_DIR = path.resolve(process.cwd(), "story-originals");
 const DEFAULT_OUTPUT_DIR = path.resolve(process.cwd(), "public", "story");
+const DEFAULT_THUMB_OUTPUT_DIR = path.resolve(
+  process.cwd(),
+  "public",
+  "story",
+  "thumb"
+);
+const DEFAULT_THUMB_MORE_OUTPUT_DIR = path.resolve(
+  process.cwd(),
+  "public",
+  "story",
+  "thumb",
+  "more"
+);
+const DEFAULT_THUMB_ABOUT_OUTPUT_DIR = path.resolve(
+  process.cwd(),
+  "public",
+  "story",
+  "thumb",
+  "about"
+);
 const DEFAULT_MORE_INPUT_DIR = path.resolve(process.cwd(), "story-originals", "more");
 const DEFAULT_MORE_OUTPUT_DIR = path.resolve(process.cwd(), "public", "story", "more");
 const DEFAULT_MORE_MANIFEST_PATH = path.resolve(
@@ -62,6 +84,9 @@ export async function processStoryPhotos({
   outputDir = DEFAULT_OUTPUT_DIR,
   maxDimension = DEFAULT_MAX_DIMENSION,
   publicPathPrefix = "/story/",
+  thumbnailOutputDir = null,
+  thumbnailMaxDimension = DEFAULT_THUMB_MAX_DIMENSION,
+  thumbnailPublicPathPrefix = null,
 } = {}) {
   let entries;
   try {
@@ -105,7 +130,14 @@ export async function processStoryPhotos({
 
   if (files.length > 0) {
     await mkdir(outputDir, { recursive: true });
+    if (thumbnailOutputDir) {
+      await mkdir(thumbnailOutputDir, { recursive: true });
+    }
   }
+
+  const thumbPrefix =
+    thumbnailPublicPathPrefix ??
+    (thumbnailOutputDir ? `${prefix}thumb/` : "");
 
   const outputs = [];
   for (const file of files) {
@@ -126,12 +158,35 @@ export async function processStoryPhotos({
       .webp({ quality: 82, effort: 4 })
       .toFile(outputPath);
 
+    let thumbnail = null;
+    if (thumbnailOutputDir) {
+      // Small strip variant: same pipeline (orientation + metadata stripped),
+      // just capped at thumbnailMaxDimension with a lighter quality.
+      const thumbInfo = await sharp(inputPath, { failOn: "error" })
+        .rotate()
+        .resize({
+          width: thumbnailMaxDimension,
+          height: thumbnailMaxDimension,
+          fit: "inside",
+          withoutEnlargement: true,
+        })
+        .webp({ quality: 72, effort: 4 })
+        .toFile(path.join(thumbnailOutputDir, outputName));
+      thumbnail = {
+        filename: outputName,
+        publicPath: `${thumbPrefix}${outputName}`,
+        width: thumbInfo.width,
+        height: thumbInfo.height,
+      };
+    }
+
     outputs.push({
       input: file,
       filename: outputName,
       publicPath: `${prefix}${outputName}`,
       width: info.width,
       height: info.height,
+      thumbnail,
     });
   }
 
@@ -189,6 +244,8 @@ async function syncGeneratedFolder({
   publicPathPrefix,
   maxDimension,
   writeManifest,
+  thumbnailOutputDir = null,
+  thumbnailPublicPathPrefix = null,
 }) {
   let exists = true;
   try {
@@ -216,27 +273,35 @@ async function syncGeneratedFolder({
     outputDir,
     maxDimension,
     publicPathPrefix,
+    thumbnailOutputDir,
+    thumbnailPublicPathPrefix,
   });
 
   const keep = new Set(result.outputs.map((output) => output.filename));
-  const pruned = [];
-  try {
-    const existing = await readdir(outputDir, { withFileTypes: true });
-    for (const entry of existing) {
-      if (
-        entry.isFile() &&
-        entry.name.toLowerCase().endsWith(".webp") &&
-        !keep.has(entry.name)
-      ) {
-        await unlink(path.join(outputDir, entry.name));
-        pruned.push(entry.name);
+  const prunedNames = new Set();
+  for (const dir of [outputDir, thumbnailOutputDir]) {
+    if (!dir) {
+      continue;
+    }
+    try {
+      const existing = await readdir(dir, { withFileTypes: true });
+      for (const entry of existing) {
+        if (
+          entry.isFile() &&
+          entry.name.toLowerCase().endsWith(".webp") &&
+          !keep.has(entry.name)
+        ) {
+          await unlink(path.join(dir, entry.name));
+          prunedNames.add(entry.name);
+        }
+      }
+    } catch (err) {
+      if (!err || err.code !== "ENOENT") {
+        throw err;
       }
     }
-  } catch (err) {
-    if (!err || err.code !== "ENOENT") {
-      throw err;
-    }
   }
+  const pruned = [...prunedNames];
 
   const manifestPaths = await writeManifest(
     manifestPath,
@@ -263,6 +328,8 @@ export async function syncMoreEventPhotos({
   outputDir = DEFAULT_MORE_OUTPUT_DIR,
   manifestPath = DEFAULT_MORE_MANIFEST_PATH,
   maxDimension = DEFAULT_MAX_DIMENSION,
+  thumbnailOutputDir = null,
+  thumbnailPublicPathPrefix = null,
 } = {}) {
   return syncGeneratedFolder({
     inputDir,
@@ -271,6 +338,8 @@ export async function syncMoreEventPhotos({
     maxDimension,
     publicPathPrefix: "/story/more/",
     writeManifest: writeMoreEventsManifest,
+    thumbnailOutputDir,
+    thumbnailPublicPathPrefix,
   });
 }
 
@@ -286,6 +355,8 @@ export async function syncAboutStripPhotos({
   outputDir = DEFAULT_ABOUT_OUTPUT_DIR,
   manifestPath = DEFAULT_ABOUT_MANIFEST_PATH,
   maxDimension = DEFAULT_MAX_DIMENSION,
+  thumbnailOutputDir = null,
+  thumbnailPublicPathPrefix = null,
 } = {}) {
   return syncGeneratedFolder({
     inputDir,
@@ -294,11 +365,16 @@ export async function syncAboutStripPhotos({
     maxDimension,
     publicPathPrefix: "/story/about/",
     writeManifest: writeAboutPhotosManifest,
+    thumbnailOutputDir,
+    thumbnailPublicPathPrefix,
   });
 }
 
 async function main() {
-  const result = await processStoryPhotos();
+  const result = await processStoryPhotos({
+    thumbnailOutputDir: DEFAULT_THUMB_OUTPUT_DIR,
+    thumbnailPublicPathPrefix: "/story/thumb/",
+  });
 
   if (result.inputMissing) {
     console.log(
@@ -320,6 +396,16 @@ async function main() {
         `  ${output.input} -> public/story/${output.filename} (${output.width}x${output.height})  use: ${output.publicPath}`
       );
     }
+    const thumbCount = result.outputs.filter(
+      (output) => output.thumbnail
+    ).length;
+    if (thumbCount > 0) {
+      console.log(
+        `Also wrote ${thumbCount} small strip thumbnail${
+          thumbCount === 1 ? "" : "s"
+        } (max ${DEFAULT_THUMB_MAX_DIMENSION}px) into public/story/thumb/.`
+      );
+    }
     console.log("Add or update the matching entries in src/content/story.ts.");
   }
 
@@ -327,7 +413,10 @@ async function main() {
     console.log(`Skipped unsupported files: ${result.skipped.join(", ")}`);
   }
 
-  const more = await syncMoreEventPhotos();
+  const more = await syncMoreEventPhotos({
+    thumbnailOutputDir: DEFAULT_THUMB_MORE_OUTPUT_DIR,
+    thumbnailPublicPathPrefix: "/story/thumb/more/",
+  });
 
   if (more.inputMissing) {
     console.log(
@@ -363,7 +452,10 @@ async function main() {
     );
   }
 
-  const about = await syncAboutStripPhotos();
+  const about = await syncAboutStripPhotos({
+    thumbnailOutputDir: DEFAULT_THUMB_ABOUT_OUTPUT_DIR,
+    thumbnailPublicPathPrefix: "/story/thumb/about/",
+  });
 
   if (about.inputMissing) {
     console.log(

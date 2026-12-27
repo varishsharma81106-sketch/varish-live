@@ -431,3 +431,102 @@ test("story photo script rejects duplicate output names instead of overwriting",
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("strip thumbnails are written smaller, EXIF/GPS-free, and pruned with their originals", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "story-photos-thumb-"));
+  const inputDir = path.join(root, "in");
+  const outputDir = path.join(root, "out");
+  const thumbDir = path.join(root, "thumb");
+  const manifestPath = path.join(root, "src", "content", "moreEvents.ts");
+  try {
+    await mkdir(inputDir);
+    // Stored 800x1200 with orientation 6 + GPS: upright result is 1200x800.
+    await writeFile(
+      path.join(inputDir, "wide.jpg"),
+      injectExifWithGps(await makeJpeg(800, 1200))
+    );
+    await writeFile(
+      path.join(inputDir, "small.png"),
+      await makePng(100, 80)
+    );
+
+    const result = await processStoryPhotos({
+      inputDir,
+      outputDir,
+      publicPathPrefix: "/story/",
+      maxDimension: 1600,
+      thumbnailOutputDir: thumbDir,
+      thumbnailPublicPathPrefix: "/story/thumb/",
+      thumbnailMaxDimension: 480,
+    });
+
+    const wide = result.outputs.find((o) => o.filename === "wide.webp");
+    assert.ok(wide);
+    assert.equal(wide.width, 1200);
+    assert.equal(wide.height, 800);
+    assert.ok(wide.thumbnail);
+    assert.equal(wide.thumbnail.publicPath, "/story/thumb/wide.webp");
+    assert.equal(wide.thumbnail.width, 480);
+    assert.equal(wide.thumbnail.height, 320);
+
+    const small = result.outputs.find((o) => o.filename === "small.webp");
+    assert.ok(small?.thumbnail);
+    // withoutEnlargement: a 100x80 source keeps its size in the thumbnail.
+    assert.equal(small.thumbnail.width, 100);
+    assert.equal(small.thumbnail.height, 80);
+
+    // Thumbnails go through the same metadata-stripping pipeline: no EXIF
+    // at all, which also removes the GPS IFD that lives inside it.
+    const thumbBytes = await readFile(path.join(thumbDir, "wide.webp"));
+    const thumbMeta = await sharp(thumbBytes).metadata();
+    assert.equal(thumbMeta.format, "webp");
+    assert.equal(thumbMeta.orientation, undefined);
+    assert.equal(thumbMeta.exif, undefined);
+
+    // syncMoreEventPhotos prunes stale thumbnails alongside stale outputs.
+    const moreInput = path.join(root, "more-in");
+    const moreOutput = path.join(root, "more-out");
+    const moreThumb = path.join(root, "more-thumb");
+    await mkdir(moreInput);
+    await writeFile(
+      path.join(moreInput, "keep.jpg"),
+      await makeJpeg(600, 400)
+    );
+    await writeFile(
+      path.join(moreInput, "drop.jpg"),
+      await makeJpeg(500, 500)
+    );
+
+    const syncOptions = {
+      inputDir: moreInput,
+      outputDir: moreOutput,
+      manifestPath,
+      maxDimension: 1600,
+      thumbnailOutputDir: moreThumb,
+      thumbnailPublicPathPrefix: "/story/thumb/more/",
+    };
+    const firstSync = await syncMoreEventPhotos(syncOptions);
+    // Outputs are processed in sorted filename order: drop before keep.
+    assert.deepEqual(
+      firstSync.outputs.map((o) => o.thumbnail?.publicPath),
+      ["/story/thumb/more/drop.webp", "/story/thumb/more/keep.webp"]
+    );
+
+    await rm(path.join(moreInput, "drop.jpg"));
+    await writeFile(path.join(moreThumb, "stale.webp"), "stale");
+    const secondSync = await syncMoreEventPhotos(syncOptions);
+    assert.deepEqual(secondSync.pruned.sort(), [
+      "drop.webp",
+      "stale.webp",
+    ]);
+    assert.deepEqual((await readdir(moreThumb)).sort(), ["keep.webp"]);
+    assert.deepEqual(secondSync.manifestPaths, ["/story/more/keep.webp"]);
+  } finally {
+    await rm(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
+  }
+});

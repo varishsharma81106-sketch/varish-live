@@ -5,6 +5,16 @@ import mysql, {
   type RowDataPacket,
 } from "mysql2/promise";
 import type { FeedPhoto } from "./feedValidation.ts";
+import { invalidateServerCache, withServerCache } from "./serverCache.ts";
+
+/**
+ * Public feed reads are cached very briefly per server instance to cut
+ * traffic. Owner writes (post/edit/delete) invalidate the cache right away,
+ * and only successful reads are ever stored — owner-only reads such as
+ * `getFeedPostById` and every mutation bypass this cache completely.
+ */
+const PUBLIC_READ_TTL_MS = 15_000;
+const PUBLIC_READ_PREFIX = "feed:";
 
 export type { FeedPhoto };
 
@@ -263,6 +273,18 @@ export async function getFeedPosts(
   const safeOffset = Math.max(0, Math.floor(offset));
   const safeLimit = Math.min(50, Math.max(1, Math.floor(limit)));
 
+  return withServerCache(
+    `${PUBLIC_READ_PREFIX}posts:${safeOffset}:${safeLimit}`,
+    PUBLIC_READ_TTL_MS,
+    () => loadFeedPosts(safeOffset, safeLimit),
+    (result) => result.configured && !result.error
+  );
+}
+
+async function loadFeedPosts(
+  safeOffset: number,
+  safeLimit: number
+): Promise<DbQueryResult<FeedPageData>> {
   try {
     const pool = await ensureSchema();
     const [[countRows], [rows]] = await Promise.all([
@@ -339,6 +361,8 @@ export async function createFeedPost(
     );
 
     await connection.commit();
+    // The owner just posted: public reads must refresh at once.
+    invalidateServerCache(PUBLIC_READ_PREFIX);
     return mapFeedRow(rows[0], photos);
   } catch (err) {
     try {
@@ -397,6 +421,8 @@ export async function updateFeedPost(
     );
 
     await connection.commit();
+    // The owner just edited a post: public reads must refresh at once.
+    invalidateServerCache(PUBLIC_READ_PREFIX);
     return {
       post: mapFeedRow(updatedRows[0], photos),
       removedPathnames,
@@ -442,6 +468,8 @@ export async function deleteFeedPost(
     await connection.query("DELETE FROM feed_posts WHERE id = ?", [id]);
 
     await connection.commit();
+    // The owner just deleted a post: public reads must refresh at once.
+    invalidateServerCache(PUBLIC_READ_PREFIX);
     return { pathnames: photoRows.map((row) => row.pathname) };
   } catch (err) {
     try {
@@ -477,6 +505,15 @@ export async function getLinkedInPosts(): Promise<
     };
   }
 
+  return withServerCache(
+    `${PUBLIC_READ_PREFIX}linkedin`,
+    PUBLIC_READ_TTL_MS,
+    () => loadLinkedInPosts(),
+    (result) => result.configured && !result.error
+  );
+}
+
+async function loadLinkedInPosts(): Promise<DbQueryResult<LinkedInPostItem[]>> {
   try {
     const pool = await ensureSchema();
     const [rows] = await pool.query<LinkedInRow[]>(
@@ -522,6 +559,9 @@ export async function createLinkedInPost(input: {
     [result.insertId]
   );
 
+  // The owner just posted a LinkedIn embed: public reads must refresh at once.
+  invalidateServerCache(PUBLIC_READ_PREFIX);
+
   return {
     id: Number(rows[0].id),
     embedUrl: rows[0].embed_url,
@@ -536,5 +576,9 @@ export async function deleteLinkedInPost(id: number): Promise<boolean> {
     "DELETE FROM linkedin_posts WHERE id = ?",
     [id]
   );
+  if (result.affectedRows > 0) {
+    // The owner just deleted a LinkedIn embed: public reads refresh at once.
+    invalidateServerCache(PUBLIC_READ_PREFIX);
+  }
   return result.affectedRows > 0;
 }

@@ -1,9 +1,18 @@
+export interface StoryPhotoThumbnail {
+  filename: string;
+  publicPath: string;
+  width: number;
+  height: number;
+}
+
 export interface StoryPhotoOutput {
   input: string;
   filename: string;
   publicPath: string;
   width: number;
   height: number;
+  /** Small strip variant, written only when thumbnailOutputDir is given. */
+  thumbnail: StoryPhotoThumbnail | null;
 }
 
 export interface ProcessStoryPhotosOptions {
@@ -11,6 +20,9 @@ export interface ProcessStoryPhotosOptions {
   outputDir?: string;
   maxDimension?: number;
   publicPathPrefix?: string;
+  thumbnailOutputDir?: string | null;
+  thumbnailMaxDimension?: number;
+  thumbnailPublicPathPrefix?: string | null;
 }
 
 export interface ProcessStoryPhotosResult {
@@ -24,6 +36,8 @@ export interface SyncGeneratedPhotosOptions {
   outputDir?: string;
   manifestPath?: string;
   maxDimension?: number;
+  thumbnailOutputDir?: string | null;
+  thumbnailPublicPathPrefix?: string | null;
 }
 
 export interface SyncGeneratedPhotosResult {

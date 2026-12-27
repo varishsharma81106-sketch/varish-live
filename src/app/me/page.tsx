@@ -10,9 +10,13 @@ import { LinkedInSection } from "@/components/LinkedInSection";
 import { getLinkedInPosts } from "@/lib/db";
 import { fetchGitHubProgress, type GitHubResult } from "@/lib/github";
 import { fetchLeetCodeProgress } from "@/lib/leetcode";
+import { withServerCache } from "@/lib/serverCache";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
 export const dynamic = "force-dynamic";
+
+/** LeetCode/GitHub progress is cached server-side for about an hour. */
+const PROGRESS_CACHE_MS = 60 * 60 * 1000;
 
 export const metadata: Metadata = {
   title: "Me — Varish Sharma",
@@ -20,16 +24,29 @@ export const metadata: Metadata = {
 };
 
 export default async function MePage() {
-  const githubPromise = fetchGitHubProgress().catch(
-    (): GitHubResult => ({
-      ok: false,
-      error: "Could not load GitHub contributions right now.",
-    })
+  // Successful results are cached for an hour; failures are never stored,
+  // so a transient outage shows a fresh retry on the next visit.
+  const githubPromise = withServerCache(
+    "progress:github",
+    PROGRESS_CACHE_MS,
+    () =>
+      fetchGitHubProgress().catch(
+        (): GitHubResult => ({
+          ok: false,
+          error: "Could not load GitHub contributions right now.",
+        })
+      ),
+    (result) => result.ok
   );
 
   const [viewer, leetcode, github, linkedinResult] = await Promise.all([
     getViewerState(),
-    fetchLeetCodeProgress(),
+    withServerCache(
+      "progress:leetcode",
+      PROGRESS_CACHE_MS,
+      () => fetchLeetCodeProgress(),
+      (result) => result.ok
+    ),
     githubPromise,
     getLinkedInPosts(),
   ]);

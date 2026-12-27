@@ -89,6 +89,17 @@ function StoryPhotoGrid({
 }
 
 /**
+ * The sliding strip uses the small pre-generated thumbnails (max 480px) to
+ * keep traffic low; `/story/x.webp` maps to `/story/thumb/x.webp`. If a
+ * thumbnail is ever missing, the img falls back to the full photo.
+ */
+function toStripThumbPath(photo: string): string {
+  return photo.startsWith("/story/")
+    ? `/story/thumb/${photo.slice("/story/".length)}`
+    : photo;
+}
+
+/**
  * Photos for the two sliding strip rows: every `story-originals/more/` photo
  * mixed with the story photos, minus the certificate (it lives only in the
  * Event 1 story). Duplicated once so the -50% slide loops seamlessly.
@@ -213,10 +224,18 @@ export function AboutSection({
                   className="h-full w-40 shrink-0 p-1 sm:w-64"
                 >
                   <img
-                    src={photo}
+                    src={toStripThumbPath(photo)}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full rounded object-cover"
+                    onError={(event) => {
+                      const img = event.currentTarget;
+                      if (img.dataset.fullFallback !== "1") {
+                        img.dataset.fullFallback = "1";
+                        img.src = photo;
+                      }
+                    }}
                   />
                 </div>
               ))}
@@ -228,10 +247,18 @@ export function AboutSection({
                   className="h-full w-40 shrink-0 p-1 sm:w-64"
                 >
                   <img
-                    src={photo}
+                    src={toStripThumbPath(photo)}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-full w-full rounded object-cover"
+                    onError={(event) => {
+                      const img = event.currentTarget;
+                      if (img.dataset.fullFallback !== "1") {
+                        img.dataset.fullFallback = "1";
+                        img.src = photo;
+                      }
+                    }}
                   />
                 </div>
               ))}
