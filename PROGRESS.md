@@ -12,7 +12,9 @@ each task is tested and committed before moving on.
 | 4 | Every story uses Event 2's pop-in/slide animation; rows of two for 3-4 photos | NOT STARTED | |
 | 5 | Certificate added to Event 1, shown whole | NOT STARTED | |
 | 6 | Name effect: sparkle at rest, pointer-local breaks, ~1.5s per-block regrow, all back ~1s after leaving | NOT STARTED | |
-| 7 | Single "SEE MORE ON LINKEDIN" button below stories, new tab | NOT STARTED | |
+| 7 | Single "SEE MORE ON LINKEDIN" button below stories, new tab | DONE (shipped in checkpoint) | Verified once in page.tsx, opens the LinkedIn URL in a new tab |
+| A | Story pop-up: rise + scale in, photos one-after-another then title/text, replay on re-entry, framed card + yellow pixel-block accent + number (01, 02) + photo hover lift, phones + any photo count + no certificate cropping | DONE | Replaced the once-only observer (which never replayed and faded the whole card at once) with a replaying toggle + CSS stagger via --reveal-delay; build + lint + 27/27 tests pass |
+| B | Self-learning snake (tabular Q-learning) behind the home name: dim, pointer-events-none, yellow apple, grows, pop on eat, localStorage stats/Q, pause when hidden/offscreen, static under reduced motion, learning-improves test | IN PROGRESS | |
 
 Rules reminder: never commit `.env.local`, keep `story-originals/` out of git,
 never edit original photos, never invent events or data, respect reduced

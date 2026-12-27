@@ -2,9 +2,24 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import type { StoryEntry } from "@/lib/story";
+
+/** How long each photo waits before popping in, one after another. */
+const PHOTO_STAGGER_MS = 90;
+
+/** Per-element reveal delay consumed by the CSS `--reveal-delay` variable. */
+function revealDelay(step: number): CSSProperties {
+  return {
+    "--reveal-delay": `${step * PHOTO_STAGGER_MS}ms`,
+  } as CSSProperties;
+}
 
 interface StoryPhotoGridProps {
   entry: StoryEntry;
@@ -21,46 +36,52 @@ function StoryPhotoGrid({
 
   if (photos.length === 1) {
     return (
-      <div className="overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e]">
-        <button
-          type="button"
-          onClick={() => onOpenPhoto(photoOffset)}
-          aria-label={`View ${title} larger`}
-          className="block w-full cursor-zoom-in"
-        >
-          <img
-            src={photos[0]}
-            alt={title}
-            loading="lazy"
-            className="block h-auto w-full"
-          />
-        </button>
+      <div className="story-photo" style={revealDelay(0)}>
+        <div className="overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e] transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[#ffb800]">
+          <button
+            type="button"
+            onClick={() => onOpenPhoto(photoOffset)}
+            aria-label={`View ${title} larger`}
+            className="block w-full cursor-zoom-in"
+          >
+            <img
+              src={photos[0]}
+              alt={title}
+              loading="lazy"
+              className="block h-auto w-full"
+            />
+          </button>
+        </div>
       </div>
     );
   }
 
-  // 2+ photos: every story uses the same neat two-column rows as Event 2,
-  // with natural aspect ratios so nothing (faces, certificate) gets cropped.
+  // 2+ photos: every story uses the same neat two-column rows, with natural
+  // aspect ratios so nothing (faces, the certificate) gets cropped. Each
+  // photo pops in one after another via its --reveal-delay.
   return (
     <div className="grid grid-cols-2 items-start gap-2">
       {photos.map((photo, index) => (
         <div
           key={`${index}-${photo}`}
-          className="overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e]"
+          className="story-photo"
+          style={revealDelay(index)}
         >
-          <button
-            type="button"
-            onClick={() => onOpenPhoto(photoOffset + index)}
-            aria-label={`View ${title} photo ${index + 1} larger`}
-            className="block w-full cursor-zoom-in"
-          >
-            <img
-              src={photo}
-              alt={`${title} photo ${index + 1}`}
-              loading="lazy"
-              className="block h-auto w-full"
-            />
-          </button>
+          <div className="overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e] transition-[transform,border-color] duration-200 hover:-translate-y-0.5 hover:border-[#ffb800]">
+            <button
+              type="button"
+              onClick={() => onOpenPhoto(photoOffset + index)}
+              aria-label={`View ${title} photo ${index + 1} larger`}
+              className="block w-full cursor-zoom-in"
+            >
+              <img
+                src={photo}
+                alt={`${title} photo ${index + 1}`}
+                loading="lazy"
+                className="block h-auto w-full"
+              />
+            </button>
+          </div>
         </div>
       ))}
     </div>
@@ -115,7 +136,6 @@ export function AboutSection({
   );
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const scheduledRef = useRef<Set<number>>(new Set());
 
   useEffect(() => {
     const container = listRef.current;
@@ -127,60 +147,41 @@ export function AboutSection({
       container.querySelectorAll<HTMLElement>("[data-story-index]")
     );
     if (typeof IntersectionObserver === "undefined") {
+      // Show everything immediately when observers are unavailable.
       const timer = window.setTimeout(() => {
         setVisible(Array.from({ length: entryCount }, () => true));
       }, 0);
       return () => window.clearTimeout(timer);
     }
 
-    const timers: number[] = [];
     const observer = new IntersectionObserver(
       (observed) => {
-        const entering = observed
-          .filter((entry) => entry.isIntersecting)
-          .map((entry) =>
-            Number((entry.target as HTMLElement).dataset.storyIndex)
-          )
-          .filter(
-            (index) =>
-              Number.isInteger(index) &&
-              index >= 0 &&
-              !scheduledRef.current.has(index)
-          )
-          .sort((a, b) => a - b);
-
-        entering.forEach((index, order) => {
-          scheduledRef.current.add(index);
-          const target = items.find(
-            (item) => Number(item.dataset.storyIndex) === index
+        for (const item of observed) {
+          const index = Number(
+            (item.target as HTMLElement).dataset.storyIndex
           );
-          if (target) {
-            observer.unobserve(target);
+          if (!Number.isInteger(index) || index < 0) {
+            continue;
           }
-          timers.push(
-            window.setTimeout(() => {
-              setVisible((previous) => {
-                if (previous[index]) {
-                  return previous;
-                }
-                const next = [...previous];
-                next[index] = true;
-                return next;
-              });
-            }, order * 140)
-          );
-        });
+          // Toggle on both entering and leaving so the pop-in replays
+          // every time the story scrolls back into view.
+          setVisible((previous) => {
+            if (previous[index] === item.isIntersecting) {
+              return previous;
+            }
+            const next = [...previous];
+            next[index] = item.isIntersecting;
+            return next;
+          });
+        }
       },
-      // Low threshold so tall stories (more photos) still reveal as soon as
-      // their top enters, using the exact same slide/fade as Event 2.
-      { threshold: 0.05, rootMargin: "0px 0px -5% 0px" }
+      // Low threshold so tall stories (more photos) trigger as soon as
+      // their top enters, on any screen size.
+      { threshold: 0.08, rootMargin: "0px 0px -6% 0px" }
     );
 
     items.forEach((item) => observer.observe(item));
-    return () => {
-      observer.disconnect();
-      timers.forEach((timer) => window.clearTimeout(timer));
-    };
+    return () => observer.disconnect();
   }, [entryCount]);
 
   // Offset of each entry's first photo inside the flat story photo list
@@ -254,16 +255,40 @@ export function AboutSection({
         </div>
       </div>
 
-      <div ref={listRef} className="space-y-6 sm:space-y-8">
+      <div ref={listRef} className="space-y-8 sm:space-y-10">
         {entriesWithOffset.map(({ entry, index, offset }) => (
           <article
             key={`${index}-${entry.photos[0]}`}
             data-story-index={index}
-            className={`story-reveal grid grid-cols-1 items-center gap-4 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:gap-6 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] ${
+            className={`story-reveal relative grid grid-cols-1 items-center gap-4 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 outline outline-1 outline-offset-4 outline-[#2e2e2e]/60 sm:gap-6 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] ${
               visible[index] ? "is-visible" : ""
             }`}
           >
-            <div className="min-w-0 space-y-2">
+            {/* Pixel-block accent perched on the frame, yellow and dark. */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -top-2 left-5 flex gap-1.5"
+            >
+              {Array.from({ length: 7 }).map((_, blockIndex) => (
+                <span
+                  key={blockIndex}
+                  className={`h-2 w-2 ${
+                    blockIndex % 2 === 0 ? "bg-[#ffb800]" : "bg-[#2e2e2e]"
+                  }`}
+                />
+              ))}
+            </div>
+
+            <div
+              className="story-text min-w-0 space-y-2"
+              style={revealDelay(entry.photos.length + 1)}
+            >
+              <span
+                aria-hidden="true"
+                className="block font-mono text-xs font-semibold tracking-[0.3em] text-[#ffb800]"
+              >
+                {String(index + 1).padStart(2, "0")}
+              </span>
               <h3 className="text-lg font-semibold tracking-tight text-[#f2f2f2] sm:text-xl">
                 {entry.title}
               </h3>

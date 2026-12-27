@@ -97,9 +97,11 @@ textarea:focus-visible {
   animation: story-strip-slide-reverse 48s linear infinite;
 }
 
+/* Story cards rise and scale in; photos pop one after another, then the
+   title/text block (delays come from each element's --reveal-delay). */
 .story-reveal {
   opacity: 0;
-  transform: translate3d(-40px, 0, 0);
+  transform: translate3d(0, 30px, 0) scale(0.965);
   transition:
     opacity 520ms cubic-bezier(0.22, 0.61, 0.36, 1),
     transform 520ms cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -107,7 +109,30 @@ textarea:focus-visible {
 
 .story-reveal.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.story-photo,
+.story-text {
+  opacity: 0;
+  transform: translate3d(0, 16px, 0) scale(0.96);
+  transition:
+    opacity 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    transform 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.story-reveal.is-visible .story-photo,
+.story-reveal.is-visible .story-text {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* When a card leaves the view, its children hide again without waiting
+   for the stagger, so the next pop-in starts clean. */
+.story-reveal:not(.is-visible) .story-photo,
+.story-reveal:not(.is-visible) .story-text {
+  transition-delay: 0ms;
 }
 
 /* Calendars scroll inside their own card on phones */
@@ -155,6 +180,8 @@ textarea:focus-visible {
 
 @media (scripting: none) {
   .story-reveal,
+  .story-photo,
+  .story-text,
   .activity-cell {
     opacity: 1;
     transform: none;
@@ -174,6 +201,8 @@ textarea:focus-visible {
   }
 
   .story-reveal,
+  .story-photo,
+  .story-text,
   .activity-cell {
     opacity: 1;
     transform: none;
