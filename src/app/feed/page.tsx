@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewerState } from "@/auth";
 import { FeedSection } from "@/components/FeedSection";
+import { VarishTracker } from "@/components/VarishTracker";
 import { isBlobConfigured } from "@/lib/blobStorage";
 import { getFeedPosts } from "@/lib/db";
 
@@ -30,6 +31,9 @@ export default async function FeedPage() {
         dbError={feedResult.error}
         isOwner={viewer.isOwner}
       />
+
+      {/* Radar check-in board below the posts (owner-only writes). */}
+      <VarishTracker isOwner={viewer.isOwner} />
 
       <div className="mt-6 flex justify-center">
         <Link

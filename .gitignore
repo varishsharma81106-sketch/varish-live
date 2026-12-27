@@ -43,3 +43,7 @@ next-env.d.ts
 
 # raw story originals (run `npm run story:photos` to generate public/story)
 /story-originals/
+
+# maplibre-gl worker assets (copied by scripts/copy-maplibre-worker.mjs via
+# postinstall/predev/prebuild so the served copy matches the installed version)
+/public/maplibre/

@@ -6,6 +6,7 @@ import mysql, {
 } from "mysql2/promise";
 import type { FeedPhoto } from "./feedValidation.ts";
 import { invalidateServerCache, withServerCache } from "./serverCache.ts";
+import { isRadarExpired } from "./tracker.ts";
 
 /**
  * Public feed reads are cached very briefly per server instance to cut
@@ -58,7 +59,19 @@ declare global {
   var __tidbPool: Pool | undefined;
   var __tidbSchemaPromise: Promise<void> | undefined;
   var __tidbPoolKey: string | undefined;
+  var __tidbSchemaVersion: number | undefined;
 }
+
+/**
+ * Bump whenever the schema changes. A schema promise cached by older code
+ * must never skip newly added tables: on a version mismatch the (idempotent)
+ * CREATE TABLE IF NOT EXISTS statements run again, so e.g. radar_checkins
+ * gets created even on a dev server that never restarted.
+ *
+ * v1: feed_posts, feed_post_photos, linkedin_posts
+ * v2: + radar_checkins
+ */
+const SCHEMA_VERSION = 2;
 
 export function isDbConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL?.trim());
@@ -99,6 +112,7 @@ function getPool(): Pool {
     globalThis.__tidbPool = createPoolFromUrl(url);
     globalThis.__tidbPoolKey = url;
     globalThis.__tidbSchemaPromise = undefined;
+    globalThis.__tidbSchemaVersion = undefined;
   }
 
   return globalThis.__tidbPool;
@@ -107,7 +121,11 @@ function getPool(): Pool {
 async function ensureSchema(): Promise<Pool> {
   const pool = getPool();
 
-  if (!globalThis.__tidbSchemaPromise) {
+  if (
+    !globalThis.__tidbSchemaPromise ||
+    globalThis.__tidbSchemaVersion !== SCHEMA_VERSION
+  ) {
+    globalThis.__tidbSchemaVersion = SCHEMA_VERSION;
     globalThis.__tidbSchemaPromise = (async () => {
       await pool.query(`
         CREATE TABLE IF NOT EXISTS feed_posts (
@@ -141,8 +159,20 @@ async function ensureSchema(): Promise<Pool> {
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS radar_checkins (
+          id BIGINT AUTO_INCREMENT PRIMARY KEY,
+          area_name VARCHAR(80) NOT NULL,
+          lat DOUBLE NOT NULL,
+          lng DOUBLE NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          INDEX idx_radar_checkins_created (created_at)
+        )
+      `);
     })().catch((err) => {
       globalThis.__tidbSchemaPromise = undefined;
+      globalThis.__tidbSchemaVersion = undefined;
       throw err;
     });
   }
@@ -581,4 +611,126 @@ export async function deleteLinkedInPost(id: number): Promise<boolean> {
     invalidateServerCache(PUBLIC_READ_PREFIX);
   }
   return result.affectedRows > 0;
+}
+
+// ---------------------------------------------------------------------------
+// VARISH TRACKER (radar check-ins)
+//
+// Only the latest check-in is kept. Coordinates are ALREADY rounded to
+// ~1 km by the API route before they reach here; exact positions are never
+// stored. Expired check-ins (>6 h) are deleted on read and the radar goes
+// dark. Owner-only writes go through the API route's server-side check.
+// ---------------------------------------------------------------------------
+
+export interface RadarCheckin {
+  id: number;
+  areaName: string;
+  /** Latitude, already rounded to 2 decimals (~1 km). */
+  lat: number;
+  /** Longitude, already rounded to 2 decimals (~1 km). */
+  lng: number;
+  createdAt: string;
+}
+
+interface RadarRow extends RowDataPacket {
+  id: number;
+  area_name: string;
+  lat: number;
+  lng: number;
+  created_at: Date | string;
+}
+
+function mapRadarRow(row: RadarRow): RadarCheckin {
+  return {
+    id: Number(row.id),
+    areaName: row.area_name ?? "",
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    createdAt: toIsoString(row.created_at),
+  };
+}
+
+/**
+ * Public radar status: the latest check-in, or null when the radar is off
+ * (never checked in, or the stored location expired — expiry deletes the
+ * row so nothing stale survives).
+ */
+export async function getRadarStatus(): Promise<
+  DbQueryResult<RadarCheckin | null>
+> {
+  if (!isDbConfigured()) {
+    return {
+      configured: false,
+      data: null,
+      error: "TiDB Cloud is not connected yet (DATABASE_URL missing).",
+    };
+  }
+
+  try {
+    const pool = await ensureSchema();
+    const [rows] = await pool.query<RadarRow[]>(
+      "SELECT id, area_name, lat, lng, created_at FROM radar_checkins ORDER BY created_at DESC, id DESC LIMIT 1"
+    );
+    const row = rows[0];
+    if (!row) {
+      return { configured: true, data: null, error: null };
+    }
+
+    if (isRadarExpired(new Date(row.created_at).getTime())) {
+      // Expired: delete the stored location, radar shows "Off the radar".
+      await pool.query("DELETE FROM radar_checkins");
+      return { configured: true, data: null, error: null };
+    }
+
+    return { configured: true, data: mapRadarRow(row), error: null };
+  } catch (err) {
+    return {
+      configured: true,
+      data: null,
+      error:
+        err instanceof Error
+          ? err.message
+          : "Could not load radar status from TiDB.",
+    };
+  }
+}
+
+/** Owner-only: stores a new check-in (replacing any previous one). */
+export async function createRadarCheckin(input: {
+  areaName: string;
+  lat: number;
+  lng: number;
+}): Promise<RadarCheckin> {
+  const pool = await ensureSchema();
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+    await connection.query("DELETE FROM radar_checkins");
+    const [result] = await connection.query<ResultSetHeader>(
+      "INSERT INTO radar_checkins (area_name, lat, lng) VALUES (?, ?, ?)",
+      [input.areaName, input.lat, input.lng]
+    );
+    const [rows] = await connection.query<RadarRow[]>(
+      "SELECT id, area_name, lat, lng, created_at FROM radar_checkins WHERE id = ? LIMIT 1",
+      [result.insertId]
+    );
+    await connection.commit();
+    return mapRadarRow(rows[0]);
+  } catch (err) {
+    try {
+      await connection.rollback();
+    } catch {
+      // Ignore rollback errors; surface the original failure.
+    }
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+/** Owner-only: clears the stored check-in. */
+export async function clearRadarCheckins(): Promise<void> {
+  const pool = await ensureSchema();
+  await pool.query("DELETE FROM radar_checkins");
 }

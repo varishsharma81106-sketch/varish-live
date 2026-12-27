@@ -4,14 +4,18 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "predev": "node scripts/copy-maplibre-worker.mjs",
     "build": "next build",
+    "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "start": "next start",
     "lint": "eslint",
     "story:photos": "node scripts/process-story-photos.mjs",
-    "test": "node --test tests/security.test.ts tests/feedPhotos.test.ts tests/pages.test.ts tests/storyPhotos.test.ts tests/snakeQlearning.test.ts"
+    "test": "node --test tests/security.test.ts tests/feedPhotos.test.ts tests/pages.test.ts tests/storyPhotos.test.ts tests/snakeQlearning.test.ts tests/tracker.test.ts",
+    "postinstall": "node scripts/copy-maplibre-worker.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",
+    "maplibre-gl": "^6.23.1",
     "mysql2": "^3.27.0",
     "next": "16.5.3",
     "next-auth": "^5.0.0-beta.32",

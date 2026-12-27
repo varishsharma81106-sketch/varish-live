@@ -192,6 +192,106 @@ html.curious-open .hero-content {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
+/* VARISH TRACKER radar (VarishTracker.tsx / TrackerMap.tsx) */
+
+/* Black/white/grey treatment over the OpenFreeMap tiles. */
+.tracker-map {
+  filter: grayscale(1) contrast(1.06) brightness(0.92);
+}
+
+/* Never trap page scrolling on phones: a single finger scrolls the page,
+   two fingers pan/zoom the map. These beat MapLibre's own rules. */
+.tracker-map
+  :is(.maplibregl-map, .maplibregl-canvas-container, .maplibregl-canvas) {
+  touch-action: pan-y !important;
+}
+
+/* Blip + sweep marker (element built in TrackerMap.tsx). */
+.tracker-blip-anchor {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+
+.tracker-sweep {
+  position: absolute;
+  left: -85px;
+  top: -85px;
+  width: 170px;
+  height: 170px;
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 0deg,
+    rgba(50, 205, 50, 0.4),
+    rgba(50, 205, 50, 0.08) 55deg,
+    transparent 90deg
+  );
+  animation: tracker-sweep-spin 4s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes tracker-sweep-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tracker-blip-pulse {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 2px solid rgba(50, 205, 50, 0.7);
+  animation: tracker-pulse-ring 2s ease-out infinite;
+  pointer-events: none;
+}
+
+@keyframes tracker-pulse-ring {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.tracker-blip {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #32cd32;
+  pointer-events: none;
+}
+
+/* Pause every radar animation while the section is off screen. */
+.tracker-section.is-paused .tracker-sweep,
+.tracker-section.is-paused .tracker-blip-pulse {
+  animation-play-state: paused;
+}
+
+/* Reduced motion: no spin, no pulse — the blip stays static and legible. */
+@media (prefers-reduced-motion: reduce) {
+  .tracker-sweep {
+    animation: none;
+    opacity: 0.25;
+  }
+  .tracker-blip-pulse {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 /* About-panel layers slide in one after another on scroll (AboutPanel.tsx) */
 .about-layer {
   opacity: 0;
