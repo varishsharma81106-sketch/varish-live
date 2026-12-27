@@ -11,29 +11,23 @@ import {
   SNAKE_GRID_COLS,
   SNAKE_GRID_ROWS,
   SnakeLearnSim,
-  deserializeSnakeQTable,
-  serializeSnakeQTable,
 } from "@/lib/snakeGame";
 import { CURIOUS_MODE_EVENT } from "@/lib/curious";
 
-const Q_STORAGE_KEY = "varish-snake-q-v1";
-const STATS_STORAGE_KEY = "varish-snake-stats-v1";
-const HISTORY_STORAGE_KEY = "varish-snake-history-v1";
 /** One snake move per tick. */
 const TICK_MS = 150;
 const POP_DURATION_MS = 280;
-/** Completed AI game scores kept for the chart and persistence. */
+/**
+ * Completed AI game scores kept (in memory only, for this visit) for the
+ * chart. Nothing is ever written to storage: reloading starts a brand new
+ * snake that has forgotten everything.
+ */
 const HISTORY_LIMIT = 60;
 
 const SNAKE_HEAD_COLOR = "#32cd32";
 const SNAKE_BODY_COLOR = "#28a428";
 const APPLE_COLOR = "#ff3b30";
 const WALL_COLOR = "#ffb800";
-
-interface SnakeStats {
-  games: number;
-  best: number;
-}
 
 interface PanelState {
   games: number;
@@ -101,11 +95,12 @@ function ScoreChart({ history }: { history: number[] }) {
 
 /**
  * Self-playing snake on a faint pixel grid behind the home-page name, plus
- * "curious mode": a bright full-screen panel with live learning stats and an
- * optional hands-on "play yourself" mode.
+ * "curious mode": a compact bright panel inside the same hero area with
+ * live learning stats and an optional hands-on "play yourself" mode.
  *
- * The snake learns with tabular Q-learning (src/lib/snakeGame.ts) and keeps
- * its brain, best score and game history in localStorage. Human moves in
+ * One snake per visitor: each browser runs its own learner with tabular
+ * Q-learning (src/lib/snakeGame.ts) and nothing is ever saved — reloading
+ * starts a brand new snake that has forgotten everything. Human moves in
  * "play yourself" mode never touch the learned table (step(..., false)) and
  * are scored separately.
  *
@@ -164,73 +159,26 @@ export function HeroSnake() {
     return () => document.documentElement.classList.remove("curious-open");
   }, [curiousOpen]);
 
-  // Load the learned brain, stats and history once (deferred so the initial
-  // render matches the server). Never throws on storage problems.
+  // Create this visitor's own learner, once. Nothing is loaded from or
+  // written to storage: a reload always starts a brand new snake.
   useEffect(() => {
     const timer = window.setTimeout(() => {
       if (loadedRef.current) {
         return;
       }
       loadedRef.current = true;
-      let learnedQ: Float64Array | undefined;
-      let games = 0;
-      let best = 0;
-      let history: number[] = [];
-      try {
-        const rawQ = window.localStorage.getItem(Q_STORAGE_KEY);
-        if (rawQ) {
-          const parsedQ = deserializeSnakeQTable(JSON.parse(rawQ));
-          if (parsedQ) {
-            learnedQ = parsedQ;
-          }
-        }
-        const rawStats = window.localStorage.getItem(STATS_STORAGE_KEY);
-        if (rawStats) {
-          const parsed = JSON.parse(rawStats) as Partial<SnakeStats>;
-          if (
-            typeof parsed.games === "number" &&
-            Number.isFinite(parsed.games)
-          ) {
-            games = Math.max(0, Math.floor(parsed.games));
-          }
-          if (typeof parsed.best === "number" && Number.isFinite(parsed.best)) {
-            best = Math.max(0, Math.floor(parsed.best));
-          }
-        }
-        const rawHistory = window.localStorage.getItem(HISTORY_STORAGE_KEY);
-        if (rawHistory) {
-          const parsed = JSON.parse(rawHistory) as unknown;
-          if (Array.isArray(parsed)) {
-            history = parsed
-              .filter(
-                (value): value is number =>
-                  typeof value === "number" &&
-                  Number.isFinite(value) &&
-                  value >= 0
-              )
-              .map((value) => Math.floor(value))
-              .slice(-HISTORY_LIMIT);
-          }
-        }
-      } catch {
-        // Corrupted or blocked storage: start fresh.
-      }
-      bestRef.current = best;
-      historyRef.current = history;
       simRef.current = new SnakeLearnSim({
-        q: learnedQ,
-        gamesPlayed: games,
         seed: (Date.now() % 2147483647) || 1,
       });
-      setPanel({ games, best, currentScore: 0, history: [...history] });
       setReady(true);
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);
 
   // The game engine: canvas layout, learning loop, drawing, curious-mode
-  // wiring. Re-runs when curious mode opens/closes; the sim itself persists
-  // in a ref so learning is never restarted.
+  // wiring. Re-runs when curious mode opens/closes; the sim itself lives in
+  // a ref for this visit so learning is never restarted (and is never
+  // saved — a reload starts a brand new snake).
   useEffect(() => {
     const wrapper = wrapperRef.current;
     const canvas = canvasRef.current;
@@ -410,25 +358,6 @@ export function HeroSnake() {
       closeBtnRef.current?.focus();
     }
 
-    function persist() {
-      try {
-        window.localStorage.setItem(
-          Q_STORAGE_KEY,
-          JSON.stringify(serializeSnakeQTable(sim.q))
-        );
-        window.localStorage.setItem(
-          STATS_STORAGE_KEY,
-          JSON.stringify({ games: sim.gamesPlayed, best: bestRef.current })
-        );
-        window.localStorage.setItem(
-          HISTORY_STORAGE_KEY,
-          JSON.stringify(historyRef.current)
-        );
-      } catch {
-        // Storage full or blocked: keep playing without saving.
-      }
-    }
-
     const motionQuery =
       typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -466,7 +395,6 @@ export function HeroSnake() {
         historyRef.current = [...historyRef.current, event.score].slice(
           -HISTORY_LIMIT
         );
-        persist();
         const games = sim.gamesPlayed;
         const best = bestRef.current;
         const history = [...historyRef.current];
@@ -565,11 +493,6 @@ export function HeroSnake() {
     }
     motionQuery?.addEventListener("change", handleMotionChange);
 
-    function handlePageHide() {
-      persist();
-    }
-    window.addEventListener("pagehide", handlePageHide);
-
     renderFrame(performance.now());
     if (!reducedMotion) {
       ensureRunning();
@@ -582,9 +505,7 @@ export function HeroSnake() {
       boardObserver?.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       motionQuery?.removeEventListener("change", handleMotionChange);
-      window.removeEventListener("pagehide", handlePageHide);
       manualStepRef.current = null;
-      persist();
     };
   }, [curiousOpen, ready]);
 
@@ -731,6 +652,9 @@ export function HeroSnake() {
             </p>
             <p className="text-[11px] text-[#999999]">
               This snake is learning by itself, in your browser.
+            </p>
+            <p className="text-[11px] text-[#999999]">
+              Reload, and it forgets everything.
             </p>
           </div>
 
