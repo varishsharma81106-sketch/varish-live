@@ -6,7 +6,7 @@ each task is tested and committed before moving on.
 | # | Task | Status | Notes |
 |---|------|--------|-------|
 | 0 | Checkpoint commit of all in-progress work | DONE | page.tsx verified clean (AboutSection + LinkedIn button once each); fixed a render-time counter lint error in AboutSection.tsx; build + lint pass; 26/27 tests pass — the one failure is the missing `public/story/event1-certificate.webp`, which task 1 generates |
-| 1 | Re-run photo script for replaced originals (incl. more/) | NOT STARTED | |
+| 1 | Re-run photo script for replaced originals (incl. more/) | DONE | 6 story + 10 more photos processed, 0 skipped, 0 duplicate names; certificate found (`event1-certificate.jpeg` → `event1-certificate.webp`); all outputs verified EXIF/GPS-free; dev server serves the new bytes; lint + 27/27 tests + build pass |
 | 2 | "About Me" strip: all story + more photos, clearly visible, dark overlay | NOT STARTED | |
 | 3 | Auto-sliding carousel below "About Me" (swipe, arrows, pause, click-to-enlarge, no crop, once) | NOT STARTED | |
 | 4 | Every story uses Event 2's pop-in/slide animation; rows of two for 3-4 photos | NOT STARTED | |
