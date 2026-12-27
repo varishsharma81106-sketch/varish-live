@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from "react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
+import { ABOUT_ME } from "@/content/aboutMe";
 import type { StoryEntry } from "@/lib/story";
 
 /** How long each photo waits before popping in, one after another. */
@@ -281,6 +282,43 @@ export function AboutSection({
           </h2>
         </div>
       </div>
+
+      {/* About text on a solid dark panel — exact copy from
+          src/content/aboutMe.ts, shown verbatim with no added claims. */}
+      <div className="space-y-4 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6">
+        <p className="text-lg font-semibold text-[#ffb800] sm:text-xl">
+          {ABOUT_ME.tagline}
+        </p>
+        <div className="space-y-3">
+          {ABOUT_ME.paragraphs.map((paragraph, index) => (
+            <p
+              key={index}
+              className="break-words text-sm leading-6 text-[#f2f2f2]/90 sm:text-[15px] sm:leading-7"
+            >
+              {paragraph}
+            </p>
+          ))}
+        </div>
+        <div className="space-y-2 border-t border-[#2e2e2e] pt-4">
+          <p className="font-mono text-[11px] uppercase tracking-wider text-[#999999]">
+            Interests
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {ABOUT_ME.interests.map((interest) => (
+              <li
+                key={interest}
+                className="rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2.5 py-1 font-mono text-[11px] text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
+              >
+                {interest}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]">
+        My events
+      </h3>
 
       <div ref={listRef} className="space-y-8 sm:space-y-10">
         {entriesWithOffset.map(({ entry, index, offset }) => (
