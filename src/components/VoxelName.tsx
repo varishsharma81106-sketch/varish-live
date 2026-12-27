@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { requestCuriousMode } from "@/lib/curious";
 import {
   FALLBACK_SILKSCREEN_ROWS,
   VOXEL_BASE_COLOR,
@@ -18,7 +19,12 @@ import {
 
 const MAX_PITCH = 18;
 const MIN_PITCH = 4;
-const REBUILD_DELAY_MS = 1000;
+/**
+ * Every broken block regrows exactly this long after IT broke, on its own
+ * timer — even while the pointer is still over the name. Never waits for
+ * the whole name.
+ */
+const REGROW_DELAY_MS = 1000;
 const POP_DURATION_MS = 170;
 
 interface SampleCell extends VoxelBlockPosition {
@@ -192,10 +198,8 @@ export function VoxelName() {
 
     let cancelled = false;
     let rafId: number | null = null;
-    let rebuildTimer: number | null = null;
     let running = false;
     let lastFrame = 0;
-    let pointerActive = false;
     let particles: VoxelParticle[] = [];
     let cells: SampleCell[] = [];
 
@@ -212,13 +216,6 @@ export function VoxelName() {
         rebuildAt: 0,
         popAt: 0,
       }));
-    }
-
-    function clearRebuildTimer() {
-      if (rebuildTimer !== null) {
-        window.clearTimeout(rebuildTimer);
-        rebuildTimer = null;
-      }
     }
 
     function draw(now: number) {
@@ -351,6 +348,9 @@ export function VoxelName() {
       } else {
         running = false;
         lastFrame = 0;
+        // The moment the canvas goes idle, retry any font-letterform
+        // upgrade that was deferred because we were animating.
+        applySampledWordsIfIdle();
       }
     }
 
@@ -366,15 +366,6 @@ export function VoxelName() {
     function breakNear(clientX: number, clientY: number) {
       if (cancelled || prefersReducedMotion) {
         return;
-      }
-      if (!pointerActive) {
-        pointerActive = true;
-        clearRebuildTimer();
-        for (const cell of cells) {
-          if (!cell.alive) {
-            cell.rebuildAt = 0;
-          }
-        }
       }
 
       const rect = frameNode.getBoundingClientRect();
@@ -398,7 +389,9 @@ export function VoxelName() {
 
         cell.alive = false;
         cell.popAt = 0;
-        cell.rebuildAt = 0;
+        // Its own timer: regrows exactly REGROW_DELAY_MS after this block
+        // broke, regardless of where the pointer is.
+        cell.rebuildAt = now + REGROW_DELAY_MS;
         brokeAny = true;
 
         const distance = Math.sqrt(dx * dx + dy * dy);
@@ -431,35 +424,6 @@ export function VoxelName() {
       }
     }
 
-    function scheduleRebuild() {
-      if (!pointerActive) {
-        return;
-      }
-      pointerActive = false;
-      const hasBrokenCells = cells.some((cell) => !cell.alive);
-      if (!hasBrokenCells) {
-        return;
-      }
-      clearRebuildTimer();
-      rebuildTimer = window.setTimeout(() => {
-        rebuildTimer = null;
-        if (cancelled || pointerActive) {
-          return;
-        }
-        const now = performance.now();
-        let pending = false;
-        for (const cell of cells) {
-          if (!cell.alive) {
-            cell.rebuildAt = now + Math.random() * 140;
-            pending = true;
-          }
-        }
-        if (pending) {
-          ensureLoop();
-        }
-      }, REBUILD_DELAY_MS);
-    }
-
     function handlePointerEnter(event: PointerEvent) {
       if (event.pointerType === "touch") {
         return;
@@ -481,29 +445,13 @@ export function VoxelName() {
       breakNear(event.clientX, event.clientY);
     }
 
-    function handlePointerLeave(event: PointerEvent) {
-      if (event.pointerType === "touch") {
-        return;
-      }
-      scheduleRebuild();
-    }
-
-    function handlePointerEnd(event: PointerEvent) {
-      if (event.pointerType === "mouse") {
-        return;
-      }
-      scheduleRebuild();
-    }
-
     function resetToStatic() {
-      clearRebuildTimer();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
       running = false;
       lastFrame = 0;
-      pointerActive = false;
       particles = [];
       for (const cell of cells) {
         cell.alive = true;
@@ -523,11 +471,24 @@ export function VoxelName() {
     function applyBlocks(blocks: VoxelBlockPosition[]) {
       cells = createCells(blocks);
       particles = [];
-      pointerActive = false;
       draw(performance.now());
       if (headingRef.current) {
         headingRef.current.style.opacity = "0";
       }
+    }
+
+    // On desktop, clicking the name also opens curious mode. On phones a
+    // tap only breaks blocks (checked with hover/pointer media query).
+    const finePointerQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(hover: hover) and (pointer: fine)")
+        : null;
+
+    function handleNameClick() {
+      if (!finePointerQuery?.matches) {
+        return;
+      }
+      requestCuriousMode();
     }
 
     applyBlocks(buildVoxelNameBlocks(FALLBACK_SILKSCREEN_ROWS));
@@ -535,12 +496,28 @@ export function VoxelName() {
     frameNode.addEventListener("pointerenter", handlePointerEnter);
     frameNode.addEventListener("pointermove", handlePointerMove);
     frameNode.addEventListener("pointerdown", handlePointerDown);
-    frameNode.addEventListener("pointerleave", handlePointerLeave);
-    frameNode.addEventListener("pointerup", handlePointerEnd);
-    frameNode.addEventListener("pointercancel", handlePointerEnd);
+    frameNode.addEventListener("click", handleNameClick);
 
     // Upgrade the fallback letterforms with blocks sampled from the real
-    // Silkscreen webfont once it is ready (while idle).
+    // Silkscreen webfont once it is ready. If the font finishes while the
+    // canvas is animating (someone is hovering the name), keep the sampled
+    // rows and apply them the next time the loop goes idle instead of
+    // dropping the upgrade forever.
+    let pendingSampledWords: string[][] | null = null;
+
+    function applySampledWordsIfIdle() {
+      if (
+        !pendingSampledWords ||
+        running ||
+        particles.length > 0 ||
+        cancelled
+      ) {
+        return;
+      }
+      applyBlocks(buildVoxelNameBlocks(pendingSampledWords));
+      pendingSampledWords = null;
+    }
+
     async function refineFromFont() {
       try {
         const family = getComputedStyle(document.documentElement)
@@ -562,14 +539,8 @@ export function VoxelName() {
         if (sampledWords.some((rows) => rows === null)) {
           return;
         }
-        if (
-          !running &&
-          !pointerActive &&
-          particles.length === 0 &&
-          !cancelled
-        ) {
-          applyBlocks(buildVoxelNameBlocks(sampledWords as string[][]));
-        }
+        pendingSampledWords = sampledWords as string[][];
+        applySampledWordsIfIdle();
       } catch {
         // Keep the built-in Silkscreen fallback letterforms.
       }
@@ -578,7 +549,6 @@ export function VoxelName() {
 
     return () => {
       cancelled = true;
-      clearRebuildTimer();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }
@@ -586,9 +556,7 @@ export function VoxelName() {
       frameNode.removeEventListener("pointerenter", handlePointerEnter);
       frameNode.removeEventListener("pointermove", handlePointerMove);
       frameNode.removeEventListener("pointerdown", handlePointerDown);
-      frameNode.removeEventListener("pointerleave", handlePointerLeave);
-      frameNode.removeEventListener("pointerup", handlePointerEnd);
-      frameNode.removeEventListener("pointercancel", handlePointerEnd);
+      frameNode.removeEventListener("click", handleNameClick);
     };
   }, [pitch]);
 

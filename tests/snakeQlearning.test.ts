@@ -136,6 +136,29 @@ test("Q-table serialization round-trips and rejects bad data", () => {
   assert.equal(deserializeSnakeQTable(null), null);
 });
 
+test("manual play (learn=false) never changes the learned table or game count", () => {
+  const learned = createSnakeQTable();
+  learned[10] = 2;
+  const sim = new SnakeLearnSim({ seed: 21, q: learned });
+  const tableBefore = Array.from(sim.q);
+  const gamesBefore = sim.gamesPlayed;
+
+  // Steer into a wall on purpose; the game must still end and reset.
+  let sawCrash = false;
+  for (let step = 0; step < 100; step += 1) {
+    const event = sim.step(3, false);
+    if (event.died) {
+      sawCrash = true;
+      break;
+    }
+  }
+
+  assert.ok(sawCrash, "steering into a wall must still end a manual game");
+  assert.deepEqual(Array.from(sim.q), tableBefore, "Q-table must be untouched");
+  assert.equal(sim.gamesPlayed, gamesBefore, "manual crashes must not count");
+  assert.ok(sim.snake.length >= 3, "the board restarts after a manual crash");
+});
+
 test("epsilon decays with games played but keeps a small exploration floor", () => {
   const sim = new SnakeLearnSim({ seed: 13 });
   assert.ok(sim.epsilon > 0.9, "a fresh brain should explore almost randomly");

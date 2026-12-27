@@ -97,6 +97,20 @@ textarea:focus-visible {
   animation: story-strip-slide-reverse 48s linear infinite;
 }
 
+/* Curious mode overlay fades in over the page (HeroSnake.tsx) */
+@keyframes curious-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.curious-overlay {
+  animation: curious-fade-in 220ms ease-out both;
+}
+
 /* Story cards rise and scale in; photos pop one after another, then the
    title/text block (delays come from each element's --reveal-delay). */
 .story-reveal {
@@ -196,7 +210,8 @@ textarea:focus-visible {
   .page-transition,
   .ring-progress,
   .story-strip,
-  .story-strip-reverse {
+  .story-strip-reverse,
+  .curious-overlay {
     animation: none;
   }
 

@@ -233,8 +233,12 @@ export class SnakeLearnSim {
    * Takes one step with the given action (or the learned policy when omitted)
    * and updates the Q-table. Ends the game (resetting the board but keeping
    * the learned table) on a crash or step timeout.
+   *
+   * Pass `learn = false` for human "play yourself" moves: the board still
+   * plays (growth, apples, crashes) but the Q-table, game count and learned
+   * stats are never touched.
    */
-  step(action?: number): SnakeStepEvent {
+  step(action?: number, learn: boolean = true): SnakeStepEvent {
     const chosen = action ?? this.chooseAction();
     const state = this.encodeState();
     const dir = this.resolveDirection(chosen);
@@ -251,9 +255,11 @@ export class SnakeLearnSim {
       bodyToCheck.some((segment) => segment.x === nx && segment.y === ny);
 
     if (died) {
-      const qIndex = state * 4 + chosen;
-      this.q[qIndex] += this.alpha * (-10 - this.q[qIndex]);
-      this.gamesPlayed += 1;
+      if (learn) {
+        const qIndex = state * 4 + chosen;
+        this.q[qIndex] += this.alpha * (-10 - this.q[qIndex]);
+        this.gamesPlayed += 1;
+      }
       const event: SnakeStepEvent = {
         ate: false,
         died: true,
@@ -287,9 +293,11 @@ export class SnakeLearnSim {
 
     if (this.stepsThisGame >= this.maxStepsPerGame) {
       // Timeout counts as a loss so aimless wandering cannot loop forever.
-      const qIndex = state * 4 + chosen;
-      this.q[qIndex] += this.alpha * (-10 - this.q[qIndex]);
-      this.gamesPlayed += 1;
+      if (learn) {
+        const qIndex = state * 4 + chosen;
+        this.q[qIndex] += this.alpha * (-10 - this.q[qIndex]);
+        this.gamesPlayed += 1;
+      }
       const event: SnakeStepEvent = {
         ate: willEat,
         died: true,
@@ -300,14 +308,16 @@ export class SnakeLearnSim {
       return event;
     }
 
-    const nextState = this.encodeState();
-    let maxNext = 0;
-    for (let action = 0; action < 4; action += 1) {
-      maxNext = Math.max(maxNext, this.q[nextState * 4 + action]);
+    if (learn) {
+      const nextState = this.encodeState();
+      let maxNext = 0;
+      for (let action = 0; action < 4; action += 1) {
+        maxNext = Math.max(maxNext, this.q[nextState * 4 + action]);
+      }
+      const qIndex = state * 4 + chosen;
+      this.q[qIndex] +=
+        this.alpha * (reward + this.gamma * maxNext - this.q[qIndex]);
     }
-    const qIndex = state * 4 + chosen;
-    this.q[qIndex] +=
-      this.alpha * (reward + this.gamma * maxNext - this.q[qIndex]);
 
     return { ate: willEat, died: false, score: this.score, ateAt };
   }

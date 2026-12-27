@@ -15,6 +15,19 @@ each task is tested and committed before moving on.
 | 7 | Single "SEE MORE ON LINKEDIN" button below stories, new tab | DONE (shipped in checkpoint) | Verified once in page.tsx, opens the LinkedIn URL in a new tab |
 | A | Story pop-up: rise + scale in, photos one-after-another then title/text, replay on re-entry, framed card + yellow pixel-block accent + number (01, 02) + photo hover lift, phones + any photo count + no certificate cropping | DONE | Replaced the once-only observer (which never replayed and faded the whole card at once) with a replaying toggle + CSS stagger via --reveal-delay; build + lint + 27/27 tests pass |
 | B | Self-learning snake (tabular Q-learning) behind the home name: dim, pointer-events-none, yellow apple, grows, pop on eat, localStorage stats/Q, pause when hidden/offscreen, static under reduced motion, learning-improves test | DONE | `src/lib/snakeGame.ts` (pure sim) + `src/components/HeroSnake.tsx` (canvas) wired behind the name; 6 new tests (33/33 pass): avg score 3.73 → 12.23 over 400 games, best 30; 12/12 Playwright checks (animates, never blocks name/button/scroll, dim 30%, persists Q + stats, static under reduced motion, no h-scroll at 390px) |
+| C | Name blocks: each regrows exactly 1s after it broke, on its own timer, even while hovering; desktop name-click opens curious mode; phone taps only break blocks | DONE | Per-cell `rebuildAt = breakTime + 1000ms`; removed the old pointer-leave rebuild. Verified in browser: canvas returns to baseline while still hovering. Also fixed: font-letterform upgrade now retries when the loop goes idle instead of being skipped forever |
+| D | Snake colours: lime green snake (#32cd32), red apple, visible yellow walls; stays dim in normal mode | DONE | Pixel-sampled in browser: lime/red/yellow all present; background stays at 30% opacity |
+| E | Curious mode v1: fullscreen dialog with captions, live stats, average chart, play-yourself (arrow keys/swipe, never learns), X/Esc close | DONE (being reworked — see task 1) | Manual play uses `step(action, false)` so the Q-table/games/best are untouched (tested); close hands the board back to the AI |
+
+## New master-prompt tasks (this round)
+
+| # | Task | Status | Notes |
+|---|------|--------|-------|
+| 1 | Curious mode must stay inside the name/button area on the home page (no full screen, no layout jump); name fades, board sharp/bright, everything compact incl. phones | NOT STARTED | |
+| 2 | One snake per visitor, in-browser only; remove ALL saving of learning/scores/games; reload = brand new; show "Reload, and it forgets everything." | NOT STARTED | |
+| 3 | Traffic: ~1h cache for LeetCode/GitHub, brief cache for public feed reads (fresh after owner post/edit/delete), never cache owner-only data; lazy-load photos + small sizes for the sliding strip; failing service must not break the page | NOT STARTED | |
+| 4 | Falling colourful block shapes + small purple-gradient star sparkles behind /feed, /me and About Me: side margins, subtle, never blocking, one lightweight canvas, fewer on phones, paused when hidden, off with reduced motion | NOT STARTED | |
+| 5 | Security audit: owner checks on every write/upload/delete route, parameterised SQL, no script execution in posts/links, upload type+size limits, no secrets in browser code or git history, security headers, npm audit; fix small safe problems, ask before big changes | NOT STARTED | |
 
 Rules reminder: never commit `.env.local`, keep `story-originals/` out of git,
 never edit original photos, never invent events or data, respect reduced

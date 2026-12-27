@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AboutSection } from "@/components/AboutSection";
+import { CuriousHint } from "@/components/CuriousHint";
 import { FeedPostPreview } from "@/components/FeedPostPreview";
 import { HeroSnake } from "@/components/HeroSnake";
 import { LegacyHashRedirect } from "@/components/LegacyHashRedirect";
@@ -35,6 +36,7 @@ export default async function HomePage() {
         {/* Dim self-playing snake on a pixel grid, behind the name. */}
         <HeroSnake />
         <VoxelName />
+        <CuriousHint />
         {hasStory ? (
           <a
             href="#about"
