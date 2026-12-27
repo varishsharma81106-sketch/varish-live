@@ -14,7 +14,7 @@ each task is tested and committed before moving on.
 | 6 | Name effect: sparkle at rest, pointer-local breaks, ~1.5s per-block regrow, all back ~1s after leaving | NOT STARTED | |
 | 7 | Single "SEE MORE ON LINKEDIN" button below stories, new tab | DONE (shipped in checkpoint) | Verified once in page.tsx, opens the LinkedIn URL in a new tab |
 | A | Story pop-up: rise + scale in, photos one-after-another then title/text, replay on re-entry, framed card + yellow pixel-block accent + number (01, 02) + photo hover lift, phones + any photo count + no certificate cropping | DONE | Replaced the once-only observer (which never replayed and faded the whole card at once) with a replaying toggle + CSS stagger via --reveal-delay; build + lint + 27/27 tests pass |
-| B | Self-learning snake (tabular Q-learning) behind the home name: dim, pointer-events-none, yellow apple, grows, pop on eat, localStorage stats/Q, pause when hidden/offscreen, static under reduced motion, learning-improves test | IN PROGRESS | |
+| B | Self-learning snake (tabular Q-learning) behind the home name: dim, pointer-events-none, yellow apple, grows, pop on eat, localStorage stats/Q, pause when hidden/offscreen, static under reduced motion, learning-improves test | DONE | `src/lib/snakeGame.ts` (pure sim) + `src/components/HeroSnake.tsx` (canvas) wired behind the name; 6 new tests (33/33 pass): avg score 3.73 → 12.23 over 400 games, best 30; 12/12 Playwright checks (animates, never blocks name/button/scroll, dim 30%, persists Q + stats, static under reduced motion, no h-scroll at 390px) |
 
 Rules reminder: never commit `.env.local`, keep `story-originals/` out of git,
 never edit original photos, never invent events or data, respect reduced

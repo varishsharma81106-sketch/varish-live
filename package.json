@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "story:photos": "node scripts/process-story-photos.mjs",
-    "test": "node --test tests/security.test.ts tests/feedPhotos.test.ts tests/pages.test.ts tests/storyPhotos.test.ts"
+    "test": "node --test tests/security.test.ts tests/feedPhotos.test.ts tests/pages.test.ts tests/storyPhotos.test.ts tests/snakeQlearning.test.ts"
   },
   "dependencies": {
     "@vercel/blob": "^3.0.1",

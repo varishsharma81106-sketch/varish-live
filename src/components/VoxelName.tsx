@@ -604,7 +604,7 @@ export function VoxelName() {
       };
 
   return (
-    <div ref={outerRef} className="flex w-full justify-center">
+    <div ref={outerRef} className="relative flex w-full justify-center">
       <div
         ref={frameRef}
         style={{ ...frameStyle, touchAction: "pan-y" }}

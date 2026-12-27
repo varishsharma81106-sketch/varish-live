@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AboutSection } from "@/components/AboutSection";
 import { FeedPostPreview } from "@/components/FeedPostPreview";
+import { HeroSnake } from "@/components/HeroSnake";
 import { LegacyHashRedirect } from "@/components/LegacyHashRedirect";
 import { VoxelName } from "@/components/VoxelName";
 import { MORE_EVENT_PHOTOS } from "@/content/moreEvents";
@@ -30,19 +31,21 @@ export default async function HomePage() {
     <div className="space-y-10 sm:space-y-14">
       <LegacyHashRedirect />
 
-      <section className="flex min-h-[calc(100svh-14rem)] flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-10">
+      <section className="relative flex min-h-[calc(100svh-14rem)] flex-col items-center justify-center gap-8 py-6 text-center sm:gap-10 sm:py-10">
+        {/* Dim self-playing snake on a pixel grid, behind the name. */}
+        <HeroSnake />
         <VoxelName />
         {hasStory ? (
           <a
             href="#about"
-            className="inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
+            className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
           >
             FIND ME OUT
           </a>
         ) : (
           <Link
             href="/feed"
-            className="inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
+            className="relative inline-flex min-h-11 items-center justify-center rounded bg-[#ffb800] px-6 py-3 text-sm font-semibold uppercase tracking-widest text-[#0e0e0e] transition-colors duration-150 hover:bg-[#e5a600]"
           >
             FIND ME OUT
           </Link>
