@@ -2,6 +2,12 @@
 // Do not edit by hand: add/remove photos there and re-run the script.
 
 export const MORE_EVENT_PHOTOS: string[] = [
+  "/story/more/1791206386367.webp",
+  "/story/more/IMG_5068.webp",
+  "/story/more/IMG_5311.webp",
+  "/story/more/IMG_5373.webp",
+  "/story/more/whatsapp-image-2026-11-22-at-11-19-45.webp",
+  "/story/more/whatsapp-image-2026-11-22-at-11-19-46.webp",
   "/story/more/whatsapp-image-2026-12-27-at-08-41-34.webp",
   "/story/more/whatsapp-image-2026-12-27-at-08-41-37.webp",
   "/story/more/whatsapp-image-2026-12-27-at-08-44-35.webp",
