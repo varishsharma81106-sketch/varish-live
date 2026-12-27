@@ -7,10 +7,50 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
+import { AboutPanel } from "@/components/AboutPanel";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
-import { ABOUT_ME } from "@/content/aboutMe";
 import type { StoryEntry } from "@/lib/story";
+
+/**
+ * Phrases spotlighted inside story descriptions (flat yellow, no glow).
+ * The wording is never changed — matches are only wrapped in a span.
+ */
+const STORY_HIGHLIGHT_PHRASES = [
+  "presented the project to the Governor",
+  "MLH hacker for Hacktoberfest 2026",
+];
+
+function renderStoryDescription(description: string): ReactNode[] {
+  let nodes: ReactNode[] = [description];
+  STORY_HIGHLIGHT_PHRASES.forEach((phrase, phraseIndex) => {
+    nodes = nodes.flatMap((node, nodeIndex) => {
+      if (typeof node !== "string" || !node.includes(phrase)) {
+        return [node];
+      }
+      const parts = node.split(phrase);
+      const out: ReactNode[] = [];
+      parts.forEach((part, partIndex) => {
+        if (part) {
+          out.push(part);
+        }
+        if (partIndex < parts.length - 1) {
+          out.push(
+            <span
+              key={`story-highlight-${phraseIndex}-${nodeIndex}-${partIndex}`}
+              className="font-medium text-[#ffb800]"
+            >
+              {phrase}
+            </span>
+          );
+        }
+      });
+      return out;
+    });
+  });
+  return nodes;
+}
 
 /** How long each photo waits before popping in, one after another. */
 const PHOTO_STAGGER_MS = 90;
@@ -283,38 +323,9 @@ export function AboutSection({
         </div>
       </div>
 
-      {/* About text on a solid dark panel — exact copy from
-          src/content/aboutMe.ts, shown verbatim with no added claims. */}
-      <div className="space-y-4 rounded border border-[#2e2e2e] bg-[#1a1a1a] p-4 sm:p-6">
-        <p className="text-lg font-semibold text-[#ffb800] sm:text-xl">
-          {ABOUT_ME.tagline}
-        </p>
-        <div className="space-y-3">
-          {ABOUT_ME.paragraphs.map((paragraph, index) => (
-            <p
-              key={index}
-              className="break-words text-sm leading-6 text-[#f2f2f2]/90 sm:text-[15px] sm:leading-7"
-            >
-              {paragraph}
-            </p>
-          ))}
-        </div>
-        <div className="space-y-2 border-t border-[#2e2e2e] pt-4">
-          <p className="font-mono text-[11px] uppercase tracking-wider text-[#999999]">
-            Interests
-          </p>
-          <ul className="flex flex-wrap gap-2">
-            {ABOUT_ME.interests.map((interest) => (
-              <li
-                key={interest}
-                className="rounded border border-[#2e2e2e] bg-[#0e0e0e] px-2.5 py-1 font-mono text-[11px] text-[#f2f2f2] transition-colors duration-150 hover:border-[#ffb800] hover:text-[#ffb800]"
-              >
-                {interest}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
+      {/* About text panel — layers, quote, neural line and interactive
+          interest blocks (wording stays verbatim in src/content/aboutMe.ts). */}
+      <AboutPanel />
 
       <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-[#ffb800]">
         My events
@@ -358,7 +369,7 @@ export function AboutSection({
                 {entry.title}
               </h3>
               <p className="whitespace-pre-wrap break-words text-sm leading-6 text-[#999999]">
-                {entry.description}
+                {renderStoryDescription(entry.description)}
               </p>
             </div>
 
