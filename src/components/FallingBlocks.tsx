@@ -3,10 +3,11 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Ambient falling pixel blocks behind ALL page content (home, feed, me —
- * mounted once in the root layout). Small hand-made block shapes in bright,
- * rich colours drift down across the full width as if caught in a slow wind,
- * with occasional small purple-gradient star sparkles (the one deliberate
+ * Ambient falling puzzle pieces behind ALL page content (home, feed, me —
+ * mounted once in the root layout). Colourful four-square tetromino pieces
+ * (I, O, T, L, J, S, Z) in a flat pixel style drift down across the full
+ * width as if caught in a slow wind, rotating slowly as they fall, with
+ * occasional small purple-gradient star sparkles (the one deliberate
  * exception to the no-gradient rule).
  *
  * One fixed, lightweight canvas: behind all content (-z-10 in the caller's
@@ -17,25 +18,31 @@ import { useEffect, useRef } from "react";
  */
 
 /**
- * Named settings — adjust the amount, brightness, sizes and speeds here.
+ * Named settings — adjust the amount, brightness, sizes, speeds and
+ * rotation here.
  */
 const FALLING_BLOCKS_SETTINGS = {
   /** Pieces on screen: 25-35 on desktop, 10-15 on phones. */
   desktopCount: 30,
   mobileCount: 12,
-  /** Viewport widths below this use the mobile count. */
+  /** Viewport widths below this use the mobile count and smaller squares. */
   mobileWidthPx: 640,
   /** Master brightness multiplier for every piece's alpha. */
   brightness: 1.0,
   /** Per-piece alpha range (before the brightness multiplier). */
-  minAlpha: 0.35,
-  maxAlpha: 0.72,
-  /** Small size variety, in CSS pixels per block cell. */
-  minCellPx: 3,
-  maxCellPx: 8,
+  minAlpha: 0.45,
+  maxAlpha: 0.8,
+  /** Square size in CSS pixels: 10-16 on desktop, smaller on phones. */
+  minCellPx: 10,
+  maxCellPx: 16,
+  mobileMinCellPx: 7,
+  mobileMaxCellPx: 11,
   /** Gentle fall speeds, in CSS pixels per second. */
   minFallSpeedPx: 8,
   maxFallSpeedPx: 30,
+  /** Slow rotation speed in radians per second (sign picks the direction). */
+  minRotSpeed: 0.12,
+  maxRotSpeed: 0.45,
   /** Share of pieces biased toward the side margins; the rest span full width. */
   marginSpawnShare: 0.3,
 } as const;
@@ -52,13 +59,18 @@ const BLOCK_COLORS = [
   "#a78bfa",
 ];
 
-/** Small pixel shapes (cells on a grid), designed for this effect. */
+/**
+ * The seven four-square puzzle pieces (tetrominoes) in a flat pixel style:
+ * I (straight), O (square), T, L, J, S and Z.
+ */
 const BLOCK_SHAPES: ReadonlyArray<readonly (readonly [number, number])[]> = [
-  [[0, 0]], // single square
-  [[0, 0], [1, 0]], // domino
-  [[0, 0], [0, 1], [1, 1]], // small L
-  [[0, 0], [1, 0], [2, 0]], // tiny bar
-  [[0, 0], [1, 0], [0, 1]], // corner
+  [[0, 0], [1, 0], [2, 0], [3, 0]], // I — straight
+  [[0, 0], [1, 0], [0, 1], [1, 1]], // O — square
+  [[0, 0], [1, 0], [2, 0], [1, 1]], // T
+  [[0, 0], [0, 1], [0, 2], [1, 2]], // L
+  [[1, 0], [1, 1], [1, 2], [0, 2]], // J
+  [[1, 0], [2, 0], [0, 1], [1, 1]], // S
+  [[0, 0], [1, 0], [1, 1], [2, 1]], // Z
 ];
 
 interface FallingBlock {
@@ -68,7 +80,14 @@ interface FallingBlock {
   driftAmp: number;
   driftFreq: number;
   driftPhase: number;
+  /** Size of one square of the piece, in CSS pixels. */
   cell: number;
+  /** Bounding-box size of the piece in cells (used for centred rotation). */
+  cols: number;
+  rows: number;
+  /** Current rotation angle (radians) and slow rotation speed (rad/s). */
+  rot: number;
+  vrot: number;
   color: string;
   alpha: number;
   shape: readonly (readonly [number, number])[];
@@ -102,9 +121,19 @@ function spawnX(width: number): number {
 }
 
 function makeBlock(width: number, height: number, atTop: boolean): FallingBlock {
+  const shape = BLOCK_SHAPES[Math.floor(Math.random() * BLOCK_SHAPES.length)];
+  const isMobile = width < FALLING_BLOCKS_SETTINGS.mobileWidthPx;
+  const cell = randomBetween(
+    isMobile
+      ? FALLING_BLOCKS_SETTINGS.mobileMinCellPx
+      : FALLING_BLOCKS_SETTINGS.minCellPx,
+    isMobile
+      ? FALLING_BLOCKS_SETTINGS.mobileMaxCellPx
+      : FALLING_BLOCKS_SETTINGS.maxCellPx
+  );
   return {
     x: spawnX(width),
-    y: atTop ? randomBetween(-40, -8) : Math.random() * height,
+    y: atTop ? randomBetween(-80, -16) : Math.random() * height,
     vy: randomBetween(
       FALLING_BLOCKS_SETTINGS.minFallSpeedPx,
       FALLING_BLOCKS_SETTINGS.maxFallSpeedPx
@@ -112,17 +141,22 @@ function makeBlock(width: number, height: number, atTop: boolean): FallingBlock 
     driftAmp: randomBetween(4, 14),
     driftFreq: randomBetween(0.4, 1.1),
     driftPhase: Math.random() * Math.PI * 2,
-    cell: randomBetween(
-      FALLING_BLOCKS_SETTINGS.minCellPx,
-      FALLING_BLOCKS_SETTINGS.maxCellPx
-    ),
+    cell,
+    cols: shape.reduce((max, [cx]) => Math.max(max, cx + 1), 0),
+    rows: shape.reduce((max, [, cy]) => Math.max(max, cy + 1), 0),
+    rot: Math.random() * Math.PI * 2,
+    vrot:
+      randomBetween(
+        FALLING_BLOCKS_SETTINGS.minRotSpeed,
+        FALLING_BLOCKS_SETTINGS.maxRotSpeed
+      ) * (Math.random() < 0.5 ? -1 : 1),
     color: BLOCK_COLORS[Math.floor(Math.random() * BLOCK_COLORS.length)],
     alpha:
       randomBetween(
         FALLING_BLOCKS_SETTINGS.minAlpha,
         FALLING_BLOCKS_SETTINGS.maxAlpha
       ) * FALLING_BLOCKS_SETTINGS.brightness,
-    shape: BLOCK_SHAPES[Math.floor(Math.random() * BLOCK_SHAPES.length)],
+    shape,
   };
 }
 
@@ -236,28 +270,37 @@ export function FallingBlocks({ className = "" }: FallingBlocksProps) {
             Math.sin(now * 0.001 * block.driftFreq + block.driftPhase) *
               block.driftAmp) *
           dt;
+        block.rot += block.vrot * dt;
 
-        if (block.y > height + 24) {
+        if (block.y > height + 64) {
           Object.assign(block, makeBlock(width, height, true));
           continue;
         }
         // Wrap sideways drift around the edges so nothing disappears.
-        if (block.x < -24) {
-          block.x = width + 20;
-        } else if (block.x > width + 24) {
-          block.x = -20;
+        if (block.x < -64) {
+          block.x = width + 48;
+        } else if (block.x > width + 64) {
+          block.x = -48;
         }
 
+        // Flat four-square puzzle piece, slowly rotating around its centre.
+        const pieceW = block.cols * block.cell;
+        const pieceH = block.rows * block.cell;
+        const gap = Math.max(1, block.cell * 0.12);
+        ctx.save();
+        ctx.translate(block.x + pieceW / 2, block.y + pieceH / 2);
+        ctx.rotate(block.rot);
         ctx.globalAlpha = block.alpha;
         ctx.fillStyle = block.color;
         for (const [cx, cy] of block.shape) {
           ctx.fillRect(
-            block.x + cx * block.cell,
-            block.y + cy * block.cell,
-            block.cell,
-            block.cell
+            cx * block.cell - pieceW / 2 + gap / 2,
+            cy * block.cell - pieceH / 2 + gap / 2,
+            block.cell - gap,
+            block.cell - gap
           );
         }
+        ctx.restore();
       }
 
       // Small purple-gradient star sparkles, twinkling in and out.
