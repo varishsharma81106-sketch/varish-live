@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
 } from "react";
+import { FallingBlocks } from "@/components/FallingBlocks";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/PhotoLightbox";
 import type { StoryEntry } from "@/lib/story";
 
@@ -209,8 +210,11 @@ export function AboutSection({
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-6 space-y-5 sm:space-y-7"
+      className="relative scroll-mt-6 space-y-5 sm:space-y-7"
     >
+      {/* Ambient falling blocks behind this section, in the margins/gaps. */}
+      <FallingBlocks className="absolute inset-0 -z-10 h-full w-full" />
+
       <div className="relative h-[300px] overflow-hidden rounded border border-[#2e2e2e] bg-[#0e0e0e] sm:h-[450px]">
         {(stripRows.forward.length > 0 || stripRows.reverse.length > 0) && (
           <div

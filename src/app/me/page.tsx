@@ -5,6 +5,7 @@ import { getViewerState } from "@/auth";
 import { ActivityGrid } from "@/components/ActivityGrid";
 import { CircularRing } from "@/components/CircularRing";
 import { CountUpNumber } from "@/components/CountUpNumber";
+import { FallingBlocks } from "@/components/FallingBlocks";
 import { GitHubCard } from "@/components/GitHubCard";
 import { LinkedInSection } from "@/components/LinkedInSection";
 import { getLinkedInPosts } from "@/lib/db";
@@ -81,6 +82,8 @@ export default async function MePage() {
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[272px_minmax(0,1fr)]">
+      {/* Ambient falling blocks behind the page, mostly in the margins. */}
+      <FallingBlocks className="fixed inset-0 -z-10 h-full w-full" />
       {/* Left Sidebar: name, intro, education, links (no photo box) */}
       <aside
         aria-label="Profile sidebar"
