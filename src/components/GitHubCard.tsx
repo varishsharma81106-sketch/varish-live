@@ -1,4 +1,5 @@
 import { ActivityGrid } from "@/components/ActivityGrid";
+import { CountUpNumber } from "@/components/CountUpNumber";
 import type { GitHubResult } from "@/lib/github";
 import { SITE_PROFILE } from "@/lib/siteConfig";
 
@@ -31,13 +32,57 @@ export function GitHubCard({ github }: { github: GitHubResult }) {
           {github.error}
         </p>
       ) : (
-        <ActivityGrid
-          weeks={github.data.weeks}
-          label="GitHub yearly contribution grid"
-          activityLabel="Commits"
-          activityName="commit"
-          emptyLabel="No commits"
-        />
+        <div className="space-y-4">
+          {/* Compact stats above the graph, matching the LeetCode boxes.
+              Real GitHub data only; the graph itself is unchanged. */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              {
+                label: "Contributions (last year)",
+                value: github.data.totalContributions,
+                unit: "",
+              },
+              {
+                label: "Current streak",
+                value: github.data.currentStreak,
+                unit: "days",
+              },
+              {
+                label: "Longest streak",
+                value: github.data.longestStreak,
+                unit: "days",
+              },
+              {
+                label: "Active days",
+                value: github.data.activeDays,
+                unit: "",
+              },
+            ].map((item) => (
+              <div
+                key={item.label}
+                className="space-y-1 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-3"
+              >
+                <p className="text-[11px] text-[#999999]">{item.label}</p>
+                <p className="font-mono text-lg font-semibold tabular-nums text-[#f2f2f2]">
+                  <CountUpNumber value={item.value} durationMs={1100} />
+                  {item.unit ? (
+                    <span className="ml-1 text-[11px] font-normal text-[#999999]">
+                      {item.unit}
+                    </span>
+                  ) : null}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <ActivityGrid
+            weeks={github.data.weeks}
+            label="GitHub yearly contribution grid"
+            activityLabel="Commits"
+            activityName="commit"
+            emptyLabel="No commits"
+          />
+        </div>
       )}
     </section>
   );
