@@ -143,7 +143,9 @@ export default async function MePage() {
             </p>
           ) : (
             <div className="min-w-0 space-y-5">
-              <div className="flex justify-center py-1">
+              {/* Solved ring with the Easy/Medium/Hard boxes beside it;
+                  the boxes wrap below the ring on phones. */}
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-4 py-1">
                 <a
                   href={SITE_PROFILE.leetcodeUrl}
                   target="_blank"
@@ -156,13 +158,62 @@ export default async function MePage() {
                     label="LeetCode total solved"
                     sublabel={`/ ${leetcode.data.totalQuestions}`}
                     displayValue={
-                      <CountUpNumber value={leetcode.data.totalSolved} />
+                      <CountUpNumber
+                        value={leetcode.data.totalSolved}
+                        durationMs={1100}
+                      />
                     }
                   />
                   <span className="font-mono text-xs text-[#999999] transition-colors duration-150 group-hover:text-[#ffb800]">
                     Solved
                   </span>
                 </a>
+
+                <div className="grid w-full max-w-xs basis-56 grid-cols-3 gap-2 sm:w-auto sm:max-w-none sm:flex-1">
+                  {[
+                    {
+                      label: "Easy",
+                      stat: leetcode.data.easy,
+                      color: "text-[#22c55e]",
+                    },
+                    {
+                      label: "Medium",
+                      stat: leetcode.data.medium,
+                      color: "text-[#ffb800]",
+                    },
+                    {
+                      label: "Hard",
+                      stat: leetcode.data.hard,
+                      color: "text-[#ff3b30]",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="space-y-1 rounded border border-[#2e2e2e] bg-[#0e0e0e] p-3"
+                    >
+                      <p
+                        className={`font-mono text-[11px] font-semibold uppercase tracking-wider ${item.color}`}
+                      >
+                        {item.label}
+                      </p>
+                      <p
+                        className={`font-mono text-lg font-semibold tabular-nums ${item.color}`}
+                      >
+                        <CountUpNumber
+                          value={item.stat.solved}
+                          durationMs={1100}
+                        />
+                      </p>
+                      <p className="font-mono text-[11px] tabular-nums text-[#999999]">
+                        /{" "}
+                        <CountUpNumber
+                          value={item.stat.total}
+                          durationMs={1100}
+                        />
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="min-w-0 space-y-2 border-t border-[#2e2e2e] pt-4">

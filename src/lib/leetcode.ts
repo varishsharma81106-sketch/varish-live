@@ -6,11 +6,22 @@ import {
 import { SITE_PROFILE } from "./siteConfig.ts";
 import type { StreakDay } from "./streaks.ts";
 
+export interface DifficultyProgress {
+  /** Solved count for one difficulty, from `acSubmissionNum`. */
+  solved: number;
+  /** Total questions for that difficulty, from `allQuestionsCount`. */
+  total: number;
+}
+
 export interface LeetCodeProgressData {
   username: string;
   currentStreak: number;
   totalSolved: number;
   totalQuestions: number;
+  /** Per-difficulty counts, all parsed from the real API response. */
+  easy: DifficultyProgress;
+  medium: DifficultyProgress;
+  hard: DifficultyProgress;
   /** Continuous submission calendar weeks (Sunday..Saturday columns). */
   weeks: StreakDay[][];
   /** Honest error message when the submission calendar cannot be read. */
@@ -122,16 +133,23 @@ export async function fetchLeetCodeProgress(
       solvedMap.set(item.difficulty, item.count);
     }
 
-    const easySolved = solvedMap.get("Easy") ?? 0;
-    const mediumSolved = solvedMap.get("Medium") ?? 0;
-    const hardSolved = solvedMap.get("Hard") ?? 0;
+    const easy: DifficultyProgress = {
+      solved: solvedMap.get("Easy") ?? 0,
+      total: totalMap.get("Easy") ?? 0,
+    };
+    const medium: DifficultyProgress = {
+      solved: solvedMap.get("Medium") ?? 0,
+      total: totalMap.get("Medium") ?? 0,
+    };
+    const hard: DifficultyProgress = {
+      solved: solvedMap.get("Hard") ?? 0,
+      total: totalMap.get("Hard") ?? 0,
+    };
 
-    const totalSolved = solvedMap.get("All") ?? easySolved + mediumSolved + hardSolved;
+    const totalSolved =
+      solvedMap.get("All") ?? easy.solved + medium.solved + hard.solved;
     const totalQuestions =
-      totalMap.get("All") ??
-      (totalMap.get("Easy") ?? 0) +
-        (totalMap.get("Medium") ?? 0) +
-        (totalMap.get("Hard") ?? 0);
+      totalMap.get("All") ?? easy.total + medium.total + hard.total;
 
     const rawStreak = Number(user.userCalendar?.streak ?? 0);
     const currentStreak =
@@ -149,6 +167,9 @@ export async function fetchLeetCodeProgress(
         currentStreak,
         totalSolved,
         totalQuestions,
+        easy,
+        medium,
+        hard,
         weeks: calendar.weeks,
         calendarError: calendar.error,
       },

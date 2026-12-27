@@ -478,6 +478,10 @@ test("LeetCode fetch reads the real submission calendar and reports errors hones
     assert.equal(result.data.currentStreak, 2);
     assert.equal(result.data.totalSolved, 9);
     assert.equal(result.data.totalQuestions, 4000);
+    // Per-difficulty counts come straight from the API response.
+    assert.deepEqual(result.data.easy, { solved: 5, total: 900 });
+    assert.deepEqual(result.data.medium, { solved: 3, total: 2100 });
+    assert.deepEqual(result.data.hard, { solved: 1, total: 1000 });
     assert.equal(result.data.calendarError, null);
     const days = result.data.weeks.flat();
     assert.equal(days.length, 365);
@@ -507,6 +511,11 @@ test("LeetCode fetch reads the real submission calendar and reports errors hones
   if (partial.ok) {
     assert.equal(partial.data.totalSolved, 4);
     assert.equal(partial.data.currentStreak, 1);
+    // The response omitted per-difficulty entries: parsed as zeros, and the
+    // "All" totals still drive the ring — nothing invented.
+    assert.deepEqual(partial.data.easy, { solved: 0, total: 0 });
+    assert.deepEqual(partial.data.medium, { solved: 0, total: 0 });
+    assert.deepEqual(partial.data.hard, { solved: 0, total: 0 });
     assert.deepEqual(partial.data.weeks, []);
     assert.equal(partial.data.calendarError, CALENDAR_UNAVAILABLE_MESSAGE);
   }
