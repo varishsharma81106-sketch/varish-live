@@ -34,9 +34,9 @@ export const STORY_ENTRIES: StoryEntry[] = [
       "/story/event1-trophy.webp",
       "/story/event1-certificate.webp",
     ],
-    title: "AstroMesh: first place at Apratham",
+    title: "Meeting with Governor and First Place in Apartim",
     description:
-      "AstroMesh is a real-time digital twin of Earth orbit, like air-traffic control for satellites. It screens about 31,000 tracked objects for collisions and plans avoidance manoeuvres. I built it with Harpreet Singh and Amitesh Singh. We were selected to represent Chandigarh College of Engineering and Technology, presented the project to the Governor, and won first place at the Apratham college competition.",
+      "AstroMesh is a real-time digital twin of Earth orbit, like air-traffic control for satellites. It screens about 31,000 tracked objects for collisions and plans avoidance manoeuvres. I built it with Harpreet Singh and Amitesh Singh. We were selected to represent Chandigarh College of Engineering and Technology, presented the project to the Governor, and won first place at the Apartim college competition.",
   },
   {
     photos: ["/story/event2-1.webp", "/story/event2-2.webp"],
